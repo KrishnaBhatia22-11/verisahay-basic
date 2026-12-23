@@ -6,6 +6,7 @@ Small college project for Windows, PowerShell 5.1 and Python 3.12. Keep it small
 - Work only in this folder. Don't change the `verisahay` folder.
 - `.env` holds a real key. NEVER open, print or commit it.
 - No Claude credit lines in commits. Don't push without my OK.
+- The repo is public. Never write a real key, access code, name or laptop path in any file. Never call the steps "verified".
 - Pin versions in `requirements.txt`. Use `.venv`.
 - Run the tests after each change and fix failures. Claim only what you tested.
 - Tests use a fake AI. They must never use the internet or the real key.

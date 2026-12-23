@@ -43,7 +43,7 @@ QLabel { color: #1a1a1a; }
 #hide, #send { background: #ffffff; color: #1a1a1a; border: 3px solid #1a1a1a; border-radius: 6px; padding: 4px 14px; font-weight: 800; }
 #hide:hover, #send:hover { background: #c9ecfb; }
 #emergency { background: #c62828; color: white; font-size: 16px; font-weight: 800; padding: 4px; }
-#prototype { font-size: 13px; font-weight: 700; }
+#first112 { font-size: 13px; font-weight: 700; }
 #scroll, #messages { background: #fff8e7; border: none; }
 #chat[calm="true"], #chat[calm="true"] #header, #chat[calm="true"] #scroll, #chat[calm="true"] #messages { background: white; }
 #user, #bob { background: white; border: 3px solid #1a1a1a; border-radius: 15px; }
@@ -145,7 +145,7 @@ class ChatWindow(QWidget):
         names = QVBoxLayout()
         names.setSpacing(0)
         names.addWidget(label("Bob", "title"))
-        names.addWidget(label("Prototype. In a real emergency, call 112, not Bob.", "prototype"))
+        names.addWidget(label("In a real emergency, call 112 first. Bob can't call for you.", "first112"))
         row.addLayout(names, 1)
         row.addWidget(hide)
 

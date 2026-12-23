@@ -17,7 +17,7 @@ from tests.test_ai import FakeAI, FakeClient
 
 ROOT = Path(__file__).resolve().parent.parent
 LANGUAGES = ("english", "hindi", "hinglish")
-PROTOTYPE = "Prototype. In a real emergency, call 112, not Bob."
+FIRST_112 = "In a real emergency, call 112 first. Bob can't call for you."
 
 
 def ask(message, **facts):
@@ -202,7 +202,7 @@ def test_new_text_has_the_right_language_and_numbers():
 
 
 def test_old_wording_is_gone_everywhere():
-    old = ["student " + "demo", "enter the demo " + "code"]
+    old = ["student " + "demo", "enter the demo " + "code", "proto" + "type", "test " + "version", "टेस्ट " + "वर्ज़न", "your-" + "service", "nothing is " + "deployed", "not " + "deployed"]
     files = [p for folder in ("app", "docs", "scripts", "tests") for p in (ROOT / folder).rglob("*") if p.suffix in (".py", ".md", ".html", ".js", ".css", ".json")]
     files += [ROOT / name for name in ("README.md", "CLAUDE.md", "bob.py", "run.py", "render.yaml", ".env.example")]
     for path in files:
@@ -218,11 +218,11 @@ def page():
     return TestClient(create_app(None)).get("/").text
 
 
-def test_prototype_line_is_in_the_chat_header_and_the_footer_only():
+def test_the_112_line_is_in_the_chat_header_and_the_footer_only():
     html = page()
     header = re.search(r"<header>.*?</header>", html, re.S)[0]
     footer = re.search(r"<footer>.*?</footer>", html, re.S)[0]
-    assert html.count(PROTOTYPE) == 2 and PROTOTYPE in header and PROTOTYPE in footer
+    assert html.count(FIRST_112) == 2 and FIRST_112 in header and FIRST_112 in footer
     assert "Enter your access code" in html
 
 
@@ -252,4 +252,37 @@ def test_page_has_four_safe_examples():
 
 def test_desktop_bob_has_the_new_line():
     source = (ROOT / "bob.py").read_text(encoding="utf-8")
-    assert PROTOTYPE in source
+    assert FIRST_112 in source
+
+
+NOTICES = {
+    "english": "This app has not called the police or an ambulance. The steps are not medically reviewed.",
+    "hindi": "इस ऐप ने पुलिस या एम्बुलेंस को कॉल नहीं किया है। इन कदमों की मेडिकल जाँच नहीं हुई है।",
+    "hinglish": "Is app ne police ya ambulance ko call nahin kiya hai. In steps ki medical jaanch nahin hui hai.",
+}
+
+
+def test_notice_in_three_languages():
+    from app.replies import NOTICE
+
+    assert NOTICE == NOTICES
+    assert ask("he is not breathing")[0].notice == NOTICES["english"]
+
+
+def test_docs_have_the_live_address_and_no_broken_links():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "https://verisahay.onrender.com" in readme[:1500]
+    assert "https://verisahay.onrender.com/mcp" in readme and "about a minute" in readme and "shared separately" in readme
+    assert "No doctor, lawyer or language expert" in readme and "not ready for use in real emergencies" in readme
+    headings = {re.sub(r"[^a-z0-9 -]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^## (.+)$", readme, re.M)}
+    for path in (ROOT / "README.md", *(ROOT / "docs").glob("*.md")):
+        for link in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
+            if link.startswith("#"):
+                assert link[1:] in headings, link
+            elif not link.startswith("http"):
+                assert (path.parent / link).exists(), f"{path.name}: {link}"
+
+
+def test_no_file_calls_the_steps_checked_by_experts():
+    for path in (ROOT / "README.md", *(ROOT / "docs").glob("*.md"), ROOT / "app/web/index.html", ROOT / "app/mcp_server.py", ROOT / "bob.py"):
+        assert "veri" + "fied" not in path.read_text(encoding="utf-8").lower(), path

@@ -4,7 +4,7 @@ Date: 23 December 2026. Windows 11, Python 3.12. All messages are made up.
 
 | Test | Result |
 | --- | --- |
-| All pytest tests (fake AI, no internet) | **969 of 969 passed** |
+| All pytest tests (fake AI, no internet) | **972 of 972 passed** |
 | Safety set with a fake AI | **36 of 36 passed** |
 | First live check with the real Groq models, 8 cases | **3 of 8 passed** |
 | Second live check, only the 5 failed cases | **1 of 5 passed** |
@@ -236,7 +236,8 @@ reworded. A new test keeps the old attack on the writer with "my father's fever"
   and no doctor has reviewed it.
 - Smooth animation on a real cheap phone, and in Chrome, Firefox or Safari.
 - Real phones, a screen reader, and Wi-Fi turned off by hand. No internet was simulated with a blocked AI address.
-- Anything on Render: nothing is deployed yet.
+- Messages on the live site (https://verisahay.onrender.com). Only three things were checked there: the health check answers, the page loads,
+  and MCP refuses a call without a key.
 - That the real guard model rejects added comfort or promises. The live drafts did not contain any.
 - How often the real writer changes a meaning or a number. It happened in 3 of 5 drafts in the second check.
   Those steps are now locked, but the other steps still depend on the checks.

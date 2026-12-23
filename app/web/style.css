@@ -16,7 +16,7 @@ body {
 }
 .call-bar { display: block; background: var(--red); color: var(--white); font-weight: 800; text-align: center; text-decoration: none; padding: 9px; border-bottom: var(--line); }
 body > .call-bar { position: sticky; top: 0; z-index: 1; }
-.prototype { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.25; }
+.first-112 { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.25; }
 .no-script { margin: 0; padding: 10px 14px; background: var(--white); font-weight: 700; text-align: center; }
 /* The page layout follows the space that is left when the chat is open, not the window. */
 main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 60px; }
@@ -103,7 +103,7 @@ h1 span { display: inline-block; }
 }
 #chat header { display: flex; align-items: center; gap: 10px; background: var(--sky); border-bottom: var(--line); height: 76px; padding: 5px 10px; }
 .who { flex: 1; }
-#chat .prototype { font-size: 14px; }
+#chat .first-112 { font-size: 14px; }
 #chat h2 { margin: 0 0 2px; font-size: 24px; font-weight: 800; line-height: 1; }
 #hide { background: var(--white); padding: 2px 18px; }
 #chat .call-bar { padding: 5px; font-size: 17px; }

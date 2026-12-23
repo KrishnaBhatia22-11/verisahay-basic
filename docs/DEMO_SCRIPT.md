@@ -5,7 +5,7 @@ this page open to copy the messages. Send at most two AI messages a minute, beca
 
 | Time | Do this | Say this |
 | --- | --- | --- |
-| 0:00 | Show Bob on the screen. Drag him, then click him. | "In an emergency people panic. Bob gives approved first steps in English, Hindi or Hinglish. He is a prototype and does not call anyone." |
+| 0:00 | Show Bob on the screen. Drag him, then click him. | "In an emergency people panic. Bob gives approved first steps in English, Hindi or Hinglish. He does not call anyone." |
 | 0:20 | **1. Critical.** Send: `bike accident hua hai, dost ka khoon beh raha hai` | "Bleeding is a danger sign. Code found it, so no AI was used. All decoration is gone: only 112, the steps and the contacts." |
 | 0:50 | **2. Small cut.** Send: `I cut my finger with broken glass, it is bleeding` | "Bob does not treat every cut as critical, but he says when to call 112." |
 | 1:10 | **3. Two layers.** Send: `I got a fake call and shared my OTP. 5000 rupees left my account` | "Layer 1 understood the message. The AI reworded only step 3. The steps with 1930 and the bank are locked. Code and a second AI checked it: *Checked by two layers*." |
@@ -27,12 +27,12 @@ this page open to copy the messages. Send at most two AI messages a minute, beca
 
 - Messages 3, 4 and 5 may show *Fixed safe steps* instead of *Checked by two layers*. That is the safety design: the
   second AI said no, or the free limit was reached. Say so. The steps are still the approved ones.
-- We tried message 3 live twice, and both times it showed *Checked by two layers*. In an earlier version, 5 showed it too. In 4, the second AI rejected
-  the reworded step, so the approved step was shown.
+- We tried message 3 live twice, and both times it showed *Checked by two layers*. In an earlier version, 5 showed
+  it too. In 4, the second AI rejected the reworded step, so the approved step was shown.
 - Message 6 was tested with the AI address blocked, not by turning Wi-Fi off. It may take a few seconds.
 
 ## Web page instead of the window
 
-Use the page only after it is deployed, or locally with `.\.venv\Scripts\python.exe -m uvicorn app.main:app`, then open
-`http://127.0.0.1:8000`. Tap the **Cyber fraud** picture and send message 3. Tapping a picture never beats the danger
+Open <https://verisahay.onrender.com> a few minutes before the demo, because the free server can take about a minute to wake up. The access code
+is shared separately. Tap the **Cyber fraud** picture and send message 3. Tapping a picture never beats the danger
 rules: with that picture chosen, `he is not breathing` still gives the critical medical steps.

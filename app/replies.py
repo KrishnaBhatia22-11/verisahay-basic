@@ -463,14 +463,14 @@ CALL_NOW: dict[Language, str] = {
 NOTICE: dict[Language, str] = {
     "english": (
         "This app has not called the police or an ambulance. "
-        "Test version: steps are not medically reviewed."
+        "The steps are not medically reviewed."
     ),
     "hindi": (
         "इस ऐप ने पुलिस या एम्बुलेंस को कॉल नहीं किया है। "
-        "टेस्ट वर्ज़न: इन कदमों की मेडिकल जाँच नहीं हुई है।"
+        "इन कदमों की मेडिकल जाँच नहीं हुई है।"
     ),
     "hinglish": (
         "Is app ne police ya ambulance ko call nahin kiya hai. "
-        "Test version: in steps ki medical jaanch nahin hui hai."
+        "In steps ki medical jaanch nahin hui hai."
     ),
 }

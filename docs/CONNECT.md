@@ -1,14 +1,14 @@
 # Connect to VeriSahay
 
-For the central project team. **Prototype, not for real emergencies.** Always show your users 112.
+For the central project team. **Not ready for use in real emergencies.** Always show your users 112.
 
 | | |
 | --- | --- |
-| Base URL | `https://YOUR-SERVICE.onrender.com` (placeholder, not deployed yet) |
+| Base URL | `https://verisahay.onrender.com` |
 | By API | `POST /v1/chat` |
-| By MCP | `/mcp` (streamable HTTP), for AI agents |
+| By MCP | `https://verisahay.onrender.com/mcp` (streamable HTTP), for AI agents |
 | Health | `GET /v1/health` returns `{"status": "ok"}`, no key needed |
-| Key | Header `X-API-Key`. Ask the VeriSahay team for it. Keep it on your server, never in a web page or in Git |
+| Key | Header `X-API-Key`. It is shared separately. Keep it on your server, never in a web page or in Git |
 
 **The first call may take about a minute if the free server was asleep.** Use a timeout of 90 seconds.
 Call from your server, not from a browser: CORS is closed.
@@ -61,7 +61,7 @@ A real answer from a local test on 23 December 2026:
   ],
   "next_question": "When did the money leave your account?",
   "checked_by": "two_layers",
-  "notice": "This app has not called the police or an ambulance. Test version: steps are not medically reviewed.",
+  "notice": "This app has not called the police or an ambulance. The steps are not medically reviewed.",
   "guide": "cyber_fraud",
   "source": null
 }
@@ -107,7 +107,7 @@ import os
 
 import requests
 
-BASE_URL = "https://YOUR-SERVICE.onrender.com"
+BASE_URL = "https://verisahay.onrender.com"
 
 try:
     response = requests.post(
@@ -152,7 +152,7 @@ import httpx2
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
-MCP_URL = "https://YOUR-SERVICE.onrender.com/mcp"
+MCP_URL = "https://verisahay.onrender.com/mcp"
 
 
 async def main():
