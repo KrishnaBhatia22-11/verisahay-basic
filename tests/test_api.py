@@ -20,7 +20,7 @@ def test_chat_returns_all_fields():
     body = response.json()
     assert set(body) == {
         "incident_type", "language", "urgency", "reply", "steps", "contacts",
-        "next_question", "checked_by", "notice",
+        "next_question", "checked_by", "notice", "guide", "source",
     }
     assert body["contacts"][0]["number"] == "1930"
     assert body["checked_by"] == "fixed_steps"

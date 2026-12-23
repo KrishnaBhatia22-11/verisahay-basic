@@ -18,7 +18,7 @@ def run(message, incident="unknown", language="hindi", signs=(), reply=None, ste
     client = FakeClient(
         json.dumps({
             "incident_type": incident, "language": language, "user_role": "victim",
-            "known_facts": [], "unknown_facts": [], "danger_signs": list(signs),
+            "known_facts": [], "unknown_facts": [], "danger_signs": list(signs), "guide_fits": True, "severity": "urgent", "is_incident": True,
         }),
         # "steps" are full answers. The writer only returns the steps it may reword.
         json.dumps({"reply": reply or approved.text, "steps": [(steps or approved.steps)[i] for i in core.open_steps(incident)]}),
@@ -81,7 +81,7 @@ def test_reported_message_gets_road_accident_steps():
      "I donated blood today", "blood test ki report kho gayi", "subah der se uthe the", "saas nahi manti", "main aage kya karu", "phone chura liya", "khoon nahi nikla"],
 )
 def test_no_active_danger_is_not_critical(message):
-    assert core.danger_answer(message) is None
+    assert core.rule_answer(message) is None
 
 
 @pytest.mark.parametrize(

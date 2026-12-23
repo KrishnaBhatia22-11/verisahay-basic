@@ -31,7 +31,7 @@ class FakeAI:
         self.seen = masked_message
         self._call("understand")
         return core.Understanding(
-            incident_type=self.incident, danger_signs=[], user_role="victim",
+            incident_type=self.incident, danger_signs=[], guide_fits=True, severity="urgent", is_incident=True, user_role="victim",
             known_facts=["OTP was shared"], unknown_facts=["bank name"],
         )
 
@@ -142,7 +142,7 @@ class FakeClient:
 
 
 FACTS = json.dumps({
-    "incident_type": "cyber_fraud", "danger_signs": [], "user_role": "victim",
+    "incident_type": "cyber_fraud", "danger_signs": [], "guide_fits": True, "severity": "urgent", "is_incident": True, "user_role": "victim",
     "known_facts": [], "unknown_facts": [],
 })
 

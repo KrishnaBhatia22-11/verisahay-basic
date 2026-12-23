@@ -64,7 +64,9 @@ A real answer from a local test on 23 December 2026:
   ],
   "next_question": "Is the person awake and breathing?",
   "checked_by": "two_layers",
-  "notice": "This app has not called the police or an ambulance. Test version: steps are not medically reviewed."
+  "notice": "This app has not called the police or an ambulance. Test version: steps are not medically reviewed.",
+  "guide": "road_accident",
+  "source": null
 }
 ```
 
@@ -76,6 +78,8 @@ A real answer from a local test on 23 December 2026:
 | `language` | `english`, `hindi`, `hinglish` |
 | `urgency` | `critical`, `high`, `medium` |
 | `checked_by` | `two_layers` (AI reworded some steps and both checks passed), `fixed_steps` (approved text only) |
+| `guide` | An `incident_type`, or `self_harm`, `refusal`, `minor_cut`, `no_guide`, `not_incident` |
+| `source` | A web address or `null` |
 | `next_question` | Text or `null` |
 | `steps`, `contacts` | Lists in the order to show. At least one item each |
 

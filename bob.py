@@ -158,7 +158,7 @@ class ChatWindow(QWidget):
             result = self._ask(message)
         except Exception:
             # The local API failed, so use the same fixed steps directly.
-            result = core.danger_answer(message) or core.fixed_answer(message)
+            result = core.rule_answer(message) or core.fixed_answer(message)
         try:
             self.answered.emit(request, result)
         except RuntimeError:

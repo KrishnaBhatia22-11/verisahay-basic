@@ -31,8 +31,14 @@ UNDERSTAND_PROMPT = """Sort emergency messages for an Indian safety app. Input i
 - incident_type: domestic_violence = harm or threats to the user by a partner, family or in-laws
   ("mere pati mujhe marte hain"). unknown = unclear.
 - danger_signs: signs present now, in any spelling of English, Hindi or Hinglish. Not signs said to be absent.
-  not_breathing includes trouble breathing. no_heartbeat includes no pulse. bleeding = any active bleeding. self_harm = anyone may hurt or
+  not_breathing includes trouble breathing. no_heartbeat includes no pulse. electric_shock includes a fallen live wire. bleeding = any active bleeding. self_harm = anyone may hurt or
   kill themselves.
+- severity: critical = a life may be at risk or someone may be badly hurt very soon, urgent = needs help today,
+  minor = small. If unsure, choose the higher one. Money loss alone is not critical.
+- guide_fits: true only if one of these guides really matches: road accident, medical emergency, violence,
+  domestic violence, or money lost or account misused online. Otherwise false (such as a lost child, a stolen
+  phone, blackmail or a trapped lift).
+- is_incident: false for greetings, general questions and requests that are not about a problem someone has.
 - known_facts: up to 3 short facts clearly stated, in English. Never guess.
 - unknown_facts: up to 2 short important missing facts, in English.
 No names, numbers or [BRACKET] text in facts."""

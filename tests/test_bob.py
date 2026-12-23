@@ -164,7 +164,7 @@ def test_api_failure_still_shows_danger_steps(make_bob):
     chat.input.setText("He is not breathing")
     chat.send()
     wait_for(lambda: not chat.busy)
-    assert core.danger_answer("He is not breathing").steps[0] in texts(chat)
+    assert core.rule_answer("He is not breathing").steps[0] in texts(chat)
 
 
 def test_run_starts_and_stops_the_api(monkeypatch):

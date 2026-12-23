@@ -57,7 +57,7 @@ def test_locked_steps_never_change_and_are_never_sent(incident, language):
     suffix = {"english": " Now.", "hinglish": " Abhi.", "hindi": " अभी।"}[language]
     written = [fixed.steps[i] + suffix for i in open_now]
     client = FakeClient(
-        json.dumps({"incident_type": incident, "danger_signs": [], "user_role": "victim", "known_facts": [], "unknown_facts": []}),
+        json.dumps({"incident_type": incident, "danger_signs": [], "guide_fits": True, "severity": "urgent", "is_incident": True, "user_role": "victim", "known_facts": [], "unknown_facts": []}),
         json.dumps({"steps": written}), '{"safe": true}',
     )
     result = asyncio.run(core.answer(MESSAGES[incident][language], GroqAI(client)))
@@ -80,7 +80,7 @@ def test_locked_steps_never_change_and_are_never_sent(incident, language):
 def test_writer_cannot_return_the_locked_steps_too():
     fixed = REPLIES["cyber_fraud"]["english"]
     client = FakeClient(
-        json.dumps({"incident_type": "cyber_fraud", "danger_signs": [], "user_role": "victim", "known_facts": [], "unknown_facts": []}),
+        json.dumps({"incident_type": "cyber_fraud", "danger_signs": [], "guide_fits": True, "severity": "urgent", "is_incident": True, "user_role": "victim", "known_facts": [], "unknown_facts": []}),
         json.dumps({"steps": list(fixed.steps)}), '{"safe": true}',
     )
     result = asyncio.run(core.answer("I shared my OTP", GroqAI(client)))

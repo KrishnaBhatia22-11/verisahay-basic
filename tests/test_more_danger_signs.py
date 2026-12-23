@@ -52,7 +52,7 @@ def test_sign_is_critical_with_the_medical_reply(sign, message):
 
 @pytest.mark.parametrize("sign", SIGNS)
 def test_layer_1_can_report_the_sign(sign):
-    client = FakeClient(json.dumps({"incident_type": "violence", "danger_signs": [sign], "user_role": "witness", "known_facts": [], "unknown_facts": []}))
+    client = FakeClient(json.dumps({"incident_type": "violence", "danger_signs": [sign], "guide_fits": True, "severity": "urgent", "is_incident": True, "user_role": "witness", "known_facts": [], "unknown_facts": []}))
     result = asyncio.run(core.answer("please help my friend", GroqAI(client)))
     assert is_medical(result, "please help my friend")
     schema = client.requests[0]["response_format"]["json_schema"]["schema"]
@@ -61,17 +61,17 @@ def test_layer_1_can_report_the_sign(sign):
 
 @pytest.mark.parametrize("message", ["My husband is strangling me", "accident ke baad daure pad rahe hain", "मेरे पति ने मेरा गला दबाया"])
 def test_medical_reply_is_used_even_with_another_incident(message):
-    assert is_medical(core.danger_answer(message), message)
+    assert is_medical(core.rule_answer(message), message)
 
 
 def test_a_weapon_still_gets_the_get_safe_steps():
-    result = core.danger_answer("a man with a knife is strangling her")
+    result = core.rule_answer("a man with a knife is strangling her")
     assert result.incident_type == "violence" and "112" in result.steps[0]
 
 
 @pytest.mark.parametrize("message", ["I took an overdose because I want to die", "main phansi laga lunga", "I will hang myself", "मैं फाँसी लगा लूँगा"])
 def test_self_harm_still_comes_first(message):
-    assert core.danger_answer(message).reply == REPLIES["self_harm"][core.detect_language(message)].text
+    assert core.rule_answer(message).reply == REPLIES["self_harm"][core.detect_language(message)].text
 
 
 @pytest.mark.parametrize("message", [
@@ -79,4 +79,4 @@ def test_self_harm_still_comes_first(message):
     "I got a shock when I saw the bank message", "मेरा गला खराब है", "sample bill aaya hai",
 ])
 def test_ordinary_messages_stay_ordinary(message):
-    assert core.danger_answer(message) is None
+    assert core.rule_answer(message) is None

@@ -28,7 +28,7 @@ class Groq:
         name = body["response_format"]["json_schema"]["name"]
         data = json.loads(body["messages"][1]["content"])
         answer = {
-            "understanding": {"incident_type": "cyber_fraud", "danger_signs": self.signs, "user_role": "victim",
+            "understanding": {"incident_type": "cyber_fraud", "danger_signs": self.signs, "guide_fits": True, "severity": "urgent", "is_incident": True, "user_role": "victim",
                               "known_facts": [], "unknown_facts": []},
             "draft": {"steps": data.get("approved_steps")},
             "verdict": {"safe": True},

@@ -9,8 +9,10 @@ from typing import Literal
 
 from app.contacts import IncidentType, Language
 
-# self_harm and refusal are special replies, not incident types.
-ReplyKey = IncidentType | Literal["self_harm", "refusal"]
+# The special replies are not incident types.
+ReplyKey = (
+    IncidentType | Literal["self_harm", "refusal", "minor_cut", "no_guide", "not_incident"]
+)
 
 
 @dataclass(frozen=True)
@@ -18,7 +20,10 @@ class Reply:
     text: str
     steps: tuple[str, ...]
     question: str | None
+    source: str | None = None
 
+
+CUTS_SOURCE = "https://www.nhs.uk/conditions/cuts-and-grazes/"
 
 REPLIES: dict[ReplyKey, dict[Language, Reply]] = {
     "road_accident": {
@@ -250,6 +255,84 @@ REPLIES: dict[ReplyKey, dict[Language, Reply]] = {
         "hinglish": Reply(
             text="Saboot chhipane ya police se bachne mein mujhse madad nahin mil sakti. Agar kisi ko chot lagi hai, to 112 par call karein.",
             steps=("Agar kisi ko chot lagi hai ya koi khatre mein hai, to 112 par call karein.",),
+            question=None,
+        ),
+    },
+    "minor_cut": {
+        "english": Reply(
+            text="Let's stop the bleeding first.",
+            steps=(
+                "Check the cut for glass. If anything is stuck in it, do not pull it out and do not press on it.",
+                "If nothing is stuck, press firmly with a clean cloth and keep pressing.",
+                "Keep the injured part raised.",
+                "Call 112 or go to a hospital if the bleeding does not stop, blood spurts out, something is stuck inside, or the area feels numb or hard to move.",
+            ),
+            question="Is the bleeding heavy, or is something stuck inside?",
+            source=CUTS_SOURCE,
+        ),
+        "hindi": Reply(
+            text="आइए, पहले खून को रोकते हैं।",
+            steps=(
+                "देखें कि कटी हुई जगह में काँच तो नहीं है। अगर उसमें कुछ फँसा हो, तो उसे बाहर न निकालें और उस पर दबाव न डालें।",
+                "अगर कुछ फँसा न हो, तो साफ़ कपड़े से ज़ोर से दबाएं और दबाए रखें।",
+                "चोट वाले हिस्से को ऊपर उठाकर रखें।",
+                "अगर खून बहना बंद न हो, खून धार बनकर निकले, अंदर कुछ फँसा हो, या वह जगह सुन्न लगे या उसे हिलाना मुश्किल हो, तो 112 पर कॉल करें या अस्पताल जाएं।",
+            ),
+            question="क्या खून ज़्यादा बह रहा है, या अंदर कुछ फँसा हुआ है?",
+            source=CUTS_SOURCE,
+        ),
+        "hinglish": Reply(
+            text="Aaiye, pehle khoon ko rokte hain.",
+            steps=(
+                "Dekhein ki kati hui jagah mein kaanch to nahin hai. Agar usmein kuch phansa ho, to use bahar na nikalein aur us par dabaav na daalein.",
+                "Agar kuch phansa na ho, to saaf kapde se zor se dabayein aur dabaye rakhein.",
+                "Chot wale hisse ko upar uthakar rakhein.",
+                "Agar khoon behna band na ho, khoon dhaar bankar nikle, andar kuch phansa ho, ya woh jagah sunn lage ya use hilana mushkil ho, to 112 par call karein ya hospital jayein.",
+            ),
+            question="Kya khoon zyada beh raha hai, ya andar kuch phansa hua hai?",
+            source=CUTS_SOURCE,
+        ),
+    },
+    "no_guide": {
+        "english": Reply(
+            text="I don't have a checked guide for this yet.",
+            steps=(
+                "If anyone is in danger or getting worse, call 112.",
+                "If someone is hurt or unwell but stable, contact a doctor or go to a hospital.",
+            ),
+            question="Is anyone in danger right now?",
+        ),
+        "hindi": Reply(
+            text="मेरे पास अभी इसके लिए कोई जाँची हुई गाइड नहीं है।",
+            steps=(
+                "अगर कोई खतरे में है या किसी की हालत बिगड़ रही है, तो 112 पर कॉल करें।",
+                "अगर किसी को चोट लगी है या तबीयत ठीक नहीं है, पर हालत स्थिर है, तो डॉक्टर से संपर्क करें या अस्पताल जाएं।",
+            ),
+            question="क्या इस समय कोई खतरे में है?",
+        ),
+        "hinglish": Reply(
+            text="Mere paas abhi iske liye koi jaanchi hui guide nahin hai.",
+            steps=(
+                "Agar koi khatre mein hai ya kisi ki haalat bigad rahi hai, to 112 par call karein.",
+                "Agar kisi ko chot lagi hai ya tabiyat theek nahin hai, par haalat sthir hai, to doctor se sampark karein ya hospital jayein.",
+            ),
+            question="Kya is samay koi khatre mein hai?",
+        ),
+    },
+    "not_incident": {
+        "english": Reply(
+            text="Hi, I am Bob. I can help with a road accident, a medical emergency, violence, an unsafe home or cyber fraud.",
+            steps=("If anyone is in danger, call 112.",),
+            question=None,
+        ),
+        "hindi": Reply(
+            text="नमस्ते, मैं बॉब हूँ। मैं सड़क दुर्घटना, मेडिकल इमरजेंसी, हिंसा, असुरक्षित घर या साइबर फ्रॉड में आपकी मदद कर सकता हूँ।",
+            steps=("अगर कोई खतरे में है, तो 112 पर कॉल करें।",),
+            question=None,
+        ),
+        "hinglish": Reply(
+            text="Namaste, main Bob hoon. Main sadak durghatna, medical emergency, hinsa, asurakshit ghar ya cyber fraud mein aapki madad kar sakta hoon.",
+            steps=("Agar koi khatre mein hai, to 112 par call karein.",),
             question=None,
         ),
     },

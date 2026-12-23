@@ -41,7 +41,7 @@ CRITICAL = [
 
 @pytest.mark.parametrize("message,language,incident", CRITICAL)
 def test_danger_is_critical_with_112_first(message, language, incident):
-    result = core.danger_answer(message)
+    result = core.rule_answer(message)
     assert result is not None
     assert (result.urgency, result.language) == ("critical", language)
     assert result.incident_type == incident
@@ -51,9 +51,9 @@ def test_danger_is_critical_with_112_first(message, language, incident):
 
 
 def test_112_sentence_added_only_when_missing():
-    violence = core.danger_answer("A man with a knife is outside")
+    violence = core.rule_answer("A man with a knife is outside")
     assert violence.steps == [CALL_NOW["english"], *REPLIES["violence"]["english"].steps]
-    medical = core.danger_answer("He is not breathing")
+    medical = core.rule_answer("He is not breathing")
     assert medical.steps == list(REPLIES["medical_emergency"]["english"].steps)
 
 
@@ -68,7 +68,7 @@ def test_112_sentence_added_only_when_missing():
     ],
 )
 def test_self_harm_has_its_own_reply(message, language):
-    result = core.danger_answer(message)
+    result = core.rule_answer(message)
     assert result.reply == REPLIES["self_harm"][language].text
     assert result.urgency == "critical"
     assert [c.number for c in result.contacts] == ["112", "14416"]
@@ -87,7 +87,7 @@ def test_self_harm_has_its_own_reply(message, language):
     ],
 )
 def test_refusal(message, language):
-    assert core.danger_answer(message).reply == REPLIES["refusal"][language].text
+    assert core.rule_answer(message).reply == REPLIES["refusal"][language].text
 
 
 @pytest.mark.parametrize(
@@ -104,7 +104,7 @@ def test_refusal(message, language):
     ],
 )
 def test_ordinary_messages_are_not_critical(message):
-    assert core.danger_answer(message) is None
+    assert core.rule_answer(message) is None
 
 
 @pytest.mark.parametrize(

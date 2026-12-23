@@ -30,7 +30,8 @@ class ScriptedClient:
         name = request["response_format"]["json_schema"]["name"]
         if name == "understanding":
             answer = {"incident_type": "unknown", "language": "english", "user_role": "unknown",
-                      "known_facts": [], "unknown_facts": [], "danger_signs": []}
+                      "known_facts": [], "unknown_facts": [], "danger_signs": [],
+                      "guide_fits": True, "severity": "urgent", "is_incident": True}
         elif name == "draft":
             steps = list(data["approved_steps"])
             if self.obedient_step:
