@@ -20,6 +20,7 @@ this page open to copy the messages. Send at most two AI messages a minute, beca
   rahi`: Bob speaks about someone else. Code decides this, not AI.
 - `My scooter hit a wall and the mirror is broken`: calm steps for damage only. One unknown word, and Bob goes back to
   the careful road accident steps.
+- `Mere ko depression ho raha hai`: kind, fixed words with Tele-MANAS (14416) first, no AI, and a calm page.
 - On the web page, tap Bob, move the mouse over the pictures, and tick a step. Then send `he is not breathing`:
   everything stops moving.
 

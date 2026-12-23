@@ -27,7 +27,7 @@ understand the message and reword a few simple steps. The most serious messages 
 | --- | --- | --- |
 | ![Cyber fraud steps in Hindi on a phone](docs/images/phone-chat.png) | ![A plain critical answer with 112 first](docs/images/phone-critical.png) | ![Bob's chat window on Windows](docs/images/desktop-chat.png) |
 
-More pictures: [the page with the chat open](docs/images/page-with-chat.png), [the opening](docs/images/opening.png)
+More pictures: [the calm reply for sadness](docs/images/phone-support.png), [the page with the chat open](docs/images/page-with-chat.png), [the opening](docs/images/opening.png)
 and [the five scenes](docs/images/scenes.png).
 
 ## Features
@@ -44,6 +44,8 @@ and [the five scenes](docs/images/scenes.png).
 - Bob knows who needs help. For "mujhe saans nahi aa rahi" he speaks to you, for "papa ko saans nahi aa rahi" about
   someone else.
 - A clearly small cut, or damage without injury, gets calmer steps. If a word is unknown, Bob stays careful.
+- Sadness, stress or loneliness gets a kind, fixed reply with Tele-MANAS (14416) first. Signs of self-harm always come
+  first and get their own reply.
 - If no guide fits, Bob says so instead of forcing the wrong one.
 
 **Private**
@@ -59,7 +61,7 @@ and [the five scenes](docs/images/scenes.png).
 ```mermaid
 flowchart TD
     A[User message] --> B{Danger rules in code}
-    B -->|Critical, self-harm, refusal, small cut or damage only| C[Fixed reply, no AI]
+    B -->|Critical, self-harm, feelings, refusal, small cut or damage only| C[Fixed reply, no AI]
     B -->|Nothing found| D[Hide private details]
     D --> E{Layer 1: AI finds the incident, danger signs and facts}
     E -->|Danger sign| C
@@ -85,7 +87,7 @@ different model, `qwen3.8-27b`. Both run on Groq.
 | --- | --- |
 | `app/contacts.py`, `app/replies.py` | Helpline numbers with their sources, and the steps in three languages |
 | `app/core.py` | Danger rules, hiding private details, checks and the whole flow |
-| `app/who.py`, `app/calm.py`, `app/text.py` | Who needs help, calm words, and text matching |
+| `app/who.py`, `app/feelings.py`, `app/calm.py`, `app/text.py` | Who needs help, feelings, calm words, and text matching |
 | `app/ai.py` | Calls to the AI models |
 | `app/main.py`, `app/public.py` | API and web page, and the key, access code and limits |
 | `app/mcp_server.py` | MCP connector for AI agents |
@@ -155,15 +157,17 @@ Measured on 23 December 2026 on Windows 11 with Python 3.12. Run the tests with 
 
 | Test | Result |
 | --- | --- |
-| Automatic tests, with a fake AI and no internet | **972 of 972 passed** |
+| Automatic tests, with a fake AI and no internet | **1135 of 1135 passed** |
 | 40 new everyday messages, rules only | First score: **32 right, 1 too careful, 7 unsafe** |
 | 15 new breathing messages, rules only | First score: **7 of 15** treated as critical |
+| 25 new messages about feelings, rules only | First score: **0 of 15** support, **1 of 10** self-harm |
+| 10 more new self-harm messages, after the last big change | First score: **7 of 10** |
 | First live check with the real AI | **3 of 8** cases passed. 4 of the others hit the free limit |
 | Second live check, the 5 failed cases | **1 of 5** passed. The other 4 showed the correct fixed steps |
 | Last 3 live messages | **3 of 3** passed both layers |
 | Web page in Edge at 360, 768, 1366 and 1920 pixels | All checks passed |
 
-The first scores are the honest ones. After the fixes, all 40 and all 15 messages pass, but the rules were changed using
+The first scores are the honest ones. After the fixes, all of these messages pass, but the rules were changed using
 those same messages. Details: [all results](docs/TEST_RESULTS.md) and [the 40 messages](docs/UNSEEN_TEST.md).
 
 ## Limits
@@ -172,6 +176,7 @@ those same messages. Details: [all results](docs/TEST_RESULTS.md) and [the 40 me
   nobody has test-called the helpline numbers.
 - Bob cannot call anyone. The steps are general and are not medical or legal advice.
 - The danger rules match words. They can miss unusual spellings, or treat a safe message as critical.
+- **Signs of self-harm can be missed**, above all without AI. In the last fresh test the rules found 7 of 10.
 - The AI makes mistakes. The checks block many of them, but not surely all.
 - For problems such as a lost child, a stolen phone or stalking, Bob has no guide and says so.
 - Names and addresses are not hidden before a message goes to Groq.

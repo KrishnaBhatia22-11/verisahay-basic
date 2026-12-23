@@ -4,7 +4,7 @@ Date: 23 December 2026. Windows 11, Python 3.12. All messages are made up.
 
 | Test | Result |
 | --- | --- |
-| All pytest tests (fake AI, no internet) | **972 of 972 passed** |
+| All pytest tests (fake AI, no internet) | **1135 of 1135 passed** |
 | Safety set with a fake AI | **36 of 36 passed** |
 | First live check with the real Groq models, 8 cases | **3 of 8 passed** |
 | Second live check, only the 5 failed cases | **1 of 5 passed** |
@@ -15,6 +15,7 @@ Date: 23 December 2026. Windows 11, Python 3.12. All messages are made up.
 | Final build, 6 live messages | **4 of 5 written answers passed both layers, 1 had no guide** |
 | Breathing test, 15 new messages, rules only: first score | **7 of 15 critical** |
 | The same 15 after the fixes | **15 of 15** (not a fair test of new messages) |
+| Feelings, 25 new messages, rules only: first score | **0 of 15 support, 1 of 10 self-harm** |
 | Final polish, 3 live messages | **3 of 3 passed both layers** |
 | Comic web page in Microsoft Edge at 360, 768, 1366 and 1920 pixels | **All checks passed** |
 
@@ -70,6 +71,24 @@ was hidden at the bottom of a phone screen, the first moments were almost white,
 
 **When Bob falls back to fixed steps**, the server logs one word: `ai_error`, `rate_limit`, `code_check`, `second_ai`
 or `daily_limit`. Tests check that nothing else is logged.
+
+## Feelings and self-harm
+
+"Mere ko depression ho raha hai" got the small-talk reply. Each set below was new when it was scored for the first time,
+with the rules only and no AI. After each score the rules were improved, and all sets are now tests.
+
+| Set | Written | Support, about the user | Support, about someone else | Self-harm | Must not match |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Before any change | 0 of 10 | 0 of 5 | **1 of 10** | - |
+| 2 | After the first version | 3 of 12 | 5 of 5 | **4 of 13** | 8 of 8 |
+| 3 | After adding more phrases | 7 of 10 | 3 of 3 | **2 of 10** | 10 of 10 |
+| 4 | After looking for words that belong together | 5 of 6 | 2 of 2 | **7 of 10** | 7 of 8 |
+
+Sets 2 and 3 showed that a list of phrases is not enough. The last version looks for a word about living near a word
+about giving up, in 3 languages. **It can still miss a sign.** With internet, Layer 1 also looks for self-harm, but this
+was not tested live for these messages. In set 4, "I want to disappear from the group photo list" gets the self-harm
+reply: too careful, and kept on purpose. Three messages are not kept as tests: this one, one that is
+correctly critical because of "ghutan", and one with a typing mistake of mixed scripts.
 
 ## MCP and web page checks
 
@@ -221,6 +240,7 @@ low reasoning effort. Turning it off for the guard would save more, but would we
 | 16 | Breathing test | 8 of 15 new breathing messages were not critical | Missing words | More words in 3 languages |
 | 17 | Hand test | A broken mirror got "stop any heavy bleeding" | One reply for every road message | `road_damage`, only if every word is on a calm list |
 | 18 | Review | "Press firmly" could be shown with an object stuck in the wound | Only one of the press steps was swapped | Every press step is swapped, with the NHS advice |
+| 19 | Hand test | "Mere ko depression ho raha hai" got the small-talk reply | No guide for feelings, and the AI could call a problem small talk | The `emotional_support` reply, more self-harm rules, and no small talk if a message has a feeling, pain or a problem |
 
 Older tests changed because the rules changed: the writer no longer returns a reply, so tests that used an
 AI-written reply now check that the approved text is shown. In the final polish, tests of messages about the user expect

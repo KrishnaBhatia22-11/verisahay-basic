@@ -109,7 +109,7 @@ def test_ai_danger_in_cyber_fraud_still_puts_112_first():
 
 
 def test_ai_self_harm_sign_gets_the_self_harm_reply():
-    result, requests = run("I cannot go on", signs=["self_harm", "death"])
+    result, requests = run("please take care of my plants from tomorrow", signs=["self_harm", "death"])
     assert result.reply == REPLIES["self_harm"]["english"].text
     assert result.urgency == "critical" and len(requests) == 1
 

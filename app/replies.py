@@ -12,7 +12,8 @@ from app.contacts import IncidentType, Language
 # The special replies are not incident types.
 ReplyKey = (
     IncidentType | Literal[
-        "self_harm", "refusal", "minor_cut", "no_guide", "not_incident", "road_damage", "medical_self", "medical_unclear"
+        "self_harm", "refusal", "minor_cut", "no_guide", "not_incident", "road_damage", "medical_self", "medical_unclear",
+        "emotional_support", "emotional_support_other"
     ]
 )
 
@@ -319,6 +320,74 @@ REPLIES: dict[ReplyKey, dict[Language, Reply]] = {
                 "Agar kisi ko chot lagi hai ya tabiyat theek nahin hai, par haalat sthir hai, to doctor se sampark karein ya hospital jayein.",
             ),
             question="Kya is samay koi khatre mein hai?",
+        ),
+    },
+    "emotional_support": {
+        "english": Reply(
+            text="I'm sorry you're going through this. You don't have to handle it alone.",
+            steps=(
+                "Call Tele-MANAS on 14416 to talk to a trained counsellor.",
+                "Tell someone you trust how you are feeling, and ask them to stay with you if you can.",
+                "Plan to see a doctor or counsellor.",
+                "If you feel you might hurt yourself or are in danger, call 112 now.",
+            ),
+            question=None,
+        ),
+        "hindi": Reply(
+            text="मुझे यह जानकर दुख हुआ कि आप पर यह सब बीत रहा है। आपको इसे अकेले संभालने की ज़रूरत नहीं है।",
+            steps=(
+                "टेली-मानस को 14416 पर कॉल करें और किसी प्रशिक्षित काउंसलर से बात करें।",
+                "जिस पर आपको भरोसा हो, उसे बताएं कि आपको कैसा लग रहा है, और हो सके तो उसे अपने साथ रहने को कहें।",
+                "किसी डॉक्टर या काउंसलर से मिलने का समय तय करें।",
+                "अगर आपको लगे कि आपसे खुद को चोट पहुँच सकती है, या आप खतरे में हैं, तो अभी 112 पर कॉल करें।",
+            ),
+            question=None,
+        ),
+        "hinglish": Reply(
+            text="Mujhe yeh jaankar dukh hua ki aap par yeh sab beet raha hai. Aapko ise akele sambhalne ki zaroorat nahin hai.",
+            steps=(
+                "Tele-MANAS ko 14416 par call karein aur kisi trained counsellor se baat karein.",
+                "Jis par aapko bharosa ho, use batayein ki aapko kaisa lag raha hai, aur ho sake to use apne saath rehne ko kahein.",
+                "Kisi doctor ya counsellor se milne ka samay tay karein.",
+                "Agar aapko lage ki aapse khud ko chot pahunch sakti hai, ya aap khatre mein hain, to abhi 112 par call karein.",
+            ),
+            question=None,
+        ),
+    },
+    # The user writes about someone else.
+    "emotional_support_other": {
+        "english": Reply(
+            text="I'm sorry they are going through this. Listening and staying with them can help.",
+            steps=(
+                "Listen calmly and let them say how they feel.",
+                "Stay with them if you can, and ask someone you both trust to help.",
+                "Call Tele-MANAS on 14416 together to talk to a trained counsellor.",
+                "Help them plan to see a doctor or counsellor.",
+                "If they might hurt themselves or are in danger, call 112 now.",
+            ),
+            question=None,
+        ),
+        "hindi": Reply(
+            text="मुझे यह जानकर दुख हुआ कि उन पर यह सब बीत रहा है। उनकी बात सुनने और उनके साथ रहने से उन्हें मदद मिल सकती है।",
+            steps=(
+                "शांति से सुनें और उन्हें बताने दें कि उन्हें कैसा लग रहा है।",
+                "हो सके तो उनके साथ रहें, और किसी ऐसे व्यक्ति से मदद माँगें जिस पर आप दोनों को भरोसा हो।",
+                "साथ मिलकर टेली-मानस को 14416 पर कॉल करें और किसी प्रशिक्षित काउंसलर से बात करें।",
+                "डॉक्टर या काउंसलर से मिलने का समय तय करने में उनकी मदद करें।",
+                "अगर उनसे खुद को चोट पहुँच सकती है, या वे खतरे में हैं, तो अभी 112 पर कॉल करें।",
+            ),
+            question=None,
+        ),
+        "hinglish": Reply(
+            text="Mujhe yeh jaankar dukh hua ki un par yeh sab beet raha hai. Unki baat sunne aur unke saath rehne se unhein madad mil sakti hai.",
+            steps=(
+                "Shaanti se sunein aur unhein batane dein ki unhein kaisa lag raha hai.",
+                "Ho sake to unke saath rahein, aur kisi aise vyakti se madad maangein jis par aap dono ko bharosa ho.",
+                "Saath milkar Tele-MANAS ko 14416 par call karein aur kisi trained counsellor se baat karein.",
+                "Doctor ya counsellor se milne ka samay tay karne mein unki madad karein.",
+                "Agar unse khud ko chot pahunch sakti hai, ya woh khatre mein hain, to abhi 112 par call karein.",
+            ),
+            question=None,
         ),
     },
     "not_incident": {

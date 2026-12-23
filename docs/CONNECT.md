@@ -75,12 +75,12 @@ A real answer from a local test on 23 December 2026:
 | `language` | `english`, `hindi`, `hinglish` |
 | `urgency` | `critical`, `high`, `medium` |
 | `checked_by` | `two_layers` (AI reworded some steps and both checks passed), `fixed_steps` (approved text only) |
-| `guide` | An `incident_type`, or `self_harm`, `refusal`, `minor_cut`, `road_damage`, `no_guide`, `not_incident`. `medical_self`: the user needs help. `medical_unclear`: it is not clear who does |
+| `guide` | An `incident_type`, or `self_harm`, `refusal`, `minor_cut`, `road_damage`, `emotional_support`, `emotional_support_other` (the user writes about someone else), `no_guide`, `not_incident`. `medical_self`: the user needs help. `medical_unclear`: it is not clear who does |
 | `source` | A web address or `null` |
 | `next_question` | Text or `null` |
 | `steps`, `contacts` | Lists in the order to show. At least one item each |
 
-Show `reply`, all `steps`, `contacts` and `notice` without changing them. Self-harm messages and refused requests
+Show `reply`, all `steps`, `contacts` and `notice` without changing them. Self-harm messages, emotional support and refused requests
 have `incident_type` = `unknown` and their own reply.
 
 ## Errors

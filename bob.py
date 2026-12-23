@@ -218,8 +218,8 @@ class ChatWindow(QWidget):
         if request != self._request:
             return
         self._set_busy(False)
-        # A critical answer has no decoration: only 112, the steps and the contacts.
-        critical = result.urgency == "critical"
+        # A critical or an emotional support answer has no decoration: only the steps and the contacts.
+        critical = result.urgency == "critical" or result.guide.startswith("emotional_support")
         self.set_mood("reassuring")
         self._set_calm(critical)
         bubble = self._add_bubble("critical" if critical else "bob", result.reply)

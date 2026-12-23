@@ -45,7 +45,7 @@ def test_everything_that_moves_is_off_with_reduced_motion():
 
 def test_critical_answers_stop_all_motion():
     assert re.search(r"\.still \*[^{]*\{[^}]*animation: none !important;[^}]*transition: none !important;", STYLE)
-    assert 'classList.toggle("still", critical)' in SCRIPT
+    assert 'classList.toggle("still", plain)' in SCRIPT
 
 
 def test_the_112_buttons_never_move():

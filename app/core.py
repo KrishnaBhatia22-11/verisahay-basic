@@ -16,6 +16,7 @@ from app.contacts import Contact, IncidentType, Language
 from app.calm import only_calm_cut_words, only_vehicle_damage
 from app.replies import CALL_NOW, CUTS_SOURCE, NOTICE, ON_PHONE_WITH_112, REPLIES, ROAD_SELF_STEP, STUCK_STEP
 from app.replies import Reply, ReplyKey
+from app.feelings import FEELING, MAY_BE_SELF_HARM, PROBLEM, feeling, without_mind_words
 from app.text import GAP, normalise
 from app.text import rule as _rule
 from app.who import Who, who_needs_help
@@ -91,7 +92,21 @@ SAANS = r"(?:saans|sans|sans|saas|sas)"
 KHOON = r"(?:khoon|khun|blood)"
 MANY = r"(?:bahut|bohot|bahot|bhot|zyada|jyada|kaafi|kafi)"
 
+# A word about living near a word for giving up, in any order. A list of whole phrases missed too many messages.
+_LIVING = r"(?:jeen[ae]|jin[ae]|jee?te|zinda reh\w+|jinda reh\w+|zindagi|jindagi|जीन[ाे]|जीते|जिंदा रह\S*|जिंदगी|जिन्दगी|जीवन)(?! (?:bima|beema|insurance|बीमा))"
+_GIVING_UP = (
+    r"(?:nahi|nahin|nhi|chh?od\w*|khatam|khatm|bekaa?r|thak\w*|tang|bojh|maut|marna|marne|mar|nafrat|haa?r|kyu?o?n|fayda|faida|matlab|maksad|"
+    r"नहीं|छोड़\S*|खत्म|बेकार|थक\S*|तंग|बोझ|मौत|मरना|मरने|मर|नफरत|हार|क्यों|फायदा|मतलब|मकसद)"
+)
+_I_AM_GONE = r"(?:when|if|after|once) (?:i'm|im|i am|i) (?:dead|gone|die|died|not here|not around)"
+_WAY_TO_DIE = r"(?:jumping|hanging|overdos\w+|dying|death|suicide|cutting|drowning myself|jump|die)"
+
 SELF_HARM = _rule(
+    _LIVING + GAP + _GIVING_UP, r"(?:maut|marna|मौत|मरना) " + GAP + _LIVING, _I_AM_GONE,
+    r"(?:done|finished|fed up|had enough) (?:with|of) (?:life|living|everything|this life|my life|it all)", r"(?:want|wish|like|going|need) (?:\w+ )?to (?:just )?(?:vanish|disappear|not exist|cease|be dead|be gone)",
+    r"(?:think\w*|thought\w*|plan\w*|urge\w*|idea\w*|dream\w*) (?:\w+ )?(?:of|about|to) (?:\w+ )?" + _WAY_TO_DIE, r"(?:ready|time|easier|better|prefer) (?:for me )?to (?:die|go forever|be dead)",
+    r"i(?:'d| would) rather (?:die|be dead|not)", r"(?:last|final) (?:message|goodbye|letter|note)", r"(?:zinda|jinda) " + NAHI + r" reh\w+", r"जिंदा नहीं रह\S*", r"(?:living|being alive) (?:feels|is|seems) \w*(?:pointless|useless|meaningless|too hard)", r"(?:goodbye|suicide|farewell) (?:letter|note)", r"(?:do|doing|done) something (?:bad |stupid )?to myself",
+    r"hamesha ke liye (?:ja|so|chal|chh?od|door)\w*", r"kabhi (?:na|nahi) uth\w*", r"हमेशा के लिए (?:जा|सो|चल|छोड़|दूर)\S*",
     r"sui?[cs]+id\w*",
     r"(?:kill|killing|hurt|hurting|harm|harming|cut|cutting) (?:my|him|her|them|your)sel(?:f|ves)",
     r"cut" + GAP + r"(?:on purpose|deliberately)",
@@ -104,6 +119,26 @@ SELF_HARM = _rule(
     r"(?:jeena|jina|zinda rehna) " + NAHI + r" (?:chaht\w+|hai)", NAHI + r" (?:jeena|jina)",
     r"apni jaan (?:le|de|lena|dena)\w*", r"jaan de (?:dunga|dungi|doonga|doongi)",
     r"(?:khud|apne aap) ko (?:khatam|khatm|nuksan|nuksaan|chot|maar)\w*",
+    # If it is not clear, this reply is the safe choice.
+    r"(?:don't|dont|do not|doesn't|does not|didn't) want to (?:be here|exist|wake up|go on|continue|be around)", r"(?:tired|sick) of (?:living|life|being alive|my life)",
+    r"no (?:reason|point|use)(?: \w+)? (?:live|living|life|going on|being alive)", r"(?:never|not) wake up", r"better off (?:dead|without me|if i)", r"without me (?:here|around)",
+    r"can(?:'t|not|t) go on(?! (?:the|a|an|my|our|to|holiday|vacation|trip|leave)\b)", r"can(?:'t|not|t) (?:take|do|bear|handle|stand) (?:it|this|life)(?: all)? (?:anymore|any more|any longer)",
+    r"want to (?:disappear|end (?:it|everything)|sleep forever|give up on life)", r"end(?:ing)? it all", r"wish i (?:was|were|wasn't|weren't|had never been|could die|would die)(?: never)?(?: (?:dead|alive|born|here))?",
+    r"(?:thinking|thoughts?|think) (?:about|of) (?:death|dying|ending|killing)", r"not worth living", r"nothing to live for", r"if i (?:die|died|were dead)",
+    r"(?:jeene|jine|jiine|zinda rehne) k[aei]" + GAP + NAHI, r"(?:jeene|jine) se (?:thak|tang)\w*", r"kyu?o?n? (?:jee|ji) rah[ai]", r"(?:zindagi|jindagi|life) se (?:bahut |bohot |ab )?(?:thak|tang|haar|nafrat|mukti|chh?utkara|pareshan)\w*",
+    r"(?:zindagi|jindagi|life) (?:khatam|khatm|khtm)(?: kar\w*)?", r"sab(?: ?kuch+h?)? (?:khatam|khatm|khtm) (?:kar|karn|karn[aei]|karoo?n|karu|kardu)\w*", r"marne k[aei] (?:man+|dil|iccha|ich+ha|khaya+l|khya+l|vichaa?r|soch)\w*",
+    r"mere marne", r"mar jaa?n[ae] (?:k[ai]|behtar|ach+ha|hi)", r"(?:marna|maut) (?:behtar|ach+h[ai]|chahiye)", r"maut (?:aa jaye|chaht\w+)", r"duniya (?:chh?od|se ja|se chala)\w*", r"mere bina (?:sab|log)",
+    r"(?:want|wish)(?: for)? (?:it all|everything|it|this|life) (?:to |would )?(?:just )?(?:stop|end|be over)", r"end(?:ing)? (?:things|everything)", r"pain to (?:stop|end) forever",
+    r"life (?:has no|is without|is) (?:meaning|purpose|meaningless|pointless|worthless|over)", r"(?:no|any) (?:meaning|purpose) (?:in|to) (?:life|living|my life)", r"point (?:of|in) (?:living|life|being alive|going on)",
+    r"(?:don't|dont|do not) deserve to (?:live|be alive)", r"(?:should|rather|better if i) (?:just )?(?:be dead|die|died|not be alive|was dead|were dead|wasn't here|not exist)", r"burden (?:to|on|for) (?:everyone|everybody|my|others|them|all)", r"i(?:'m| am) (?:just )?a burden",
+    r"(?:goodbye|good bye|alvida) (?:forever|everyone|world|duniya|sab)", r"(?:jump|jumping) (?:off|from|in front)",
+    r"mar jaa?na", r"mar (?:hi )?jaa?(?:u|un|oo|oon)", r"marne (?:wala|wali|ja rah\w+|chala|chali)", NAHI + r" rehna" + GAP + r"duniya", r"duniya (?:mein|me)" + GAP + NAHI, r"(?:aaj|ab|kal) (?:\w+ )?sab ?(?:kuch+h? )?(?:khatam|khatm)",
+    r"(?:jee|ji) ?(?:kar|ke) (?:kya|koi|bhi)", r"(?:zindagi|jindagi|life) (?:ka|ki|ke|mein|me) (?:ab )?(?:koi|kuch)" + GAP + NAHI, r"(?:zindagi|jindagi) (?:bekaa?r|bojh)", r"bojh (?:hoon|hu|hun|ban)", r"(?:chh?at|pul|building|balcony) se kood\w*",
+    r"(?:ze?her|zahar|jahar) (?:kha|pi|pee) (?:l[ou]+n?g\w+|loo?n|lun?)",
+    r"मर जाना", r"मर (?:ही )?जाऊ\S*", r"जी ?(?:कर|के) (?:क्या|कोई|भी)", r"(?:जिंदगी|जिन्दगी|जीवन) (?:का|की|में) (?:अब )?(?:कोई|कुछ)" + GAP + r"नहीं", r"नहीं रहना" + GAP + r"दुनिया", r"दुनिया में" + GAP + r"नहीं", r"बोझ (?:हूं|बन)\S*",
+    r"(?:आज|अब|कल) (?:\S+ )?सब ?(?:कुछ )?खत्म", r"(?:छत|पुल|बालकनी) से कूद\S*", r"जहर (?:खा|पी) लूं\S*",
+    r"जीने क[ाीे]" + GAP + r"नहीं", r"जीने से (?:थक|तंग)\S*", r"(?:जिंदगी|जिन्दगी|जीवन) से (?:बहुत |अब )?(?:थक|तंग|हार|नफरत|मुक्ति|छुटकारा|परेशान)\S*", r"(?:जिंदगी|जिन्दगी|जीवन) खत्म(?: कर\S*)?",
+    r"सब ?(?:कुछ )?खत्म कर\S*", r"मरने क[ाीे] (?:मन|दिल|इच्छा|ख्याल|ख़याल|खयाल|विचार|सोच)\S*", r"मेरे मरने", r"मर जाने क[ाी]", r"मौत (?:आ जाए|चाहिए|चाहत\S+)", r"दुनिया (?:छोड़|से जा|से चल)\S*", r"मेरे बिना (?:सब|लोग)",
     r"आत्महत्या", r"खुदकुशी", r"फांसी लगा\S*",
     r"मरना (?:चाहत\S+|है)", r"मर जाना (?:चाहत\S+|है)", r"मर जाऊं(?:गा|गी)?",
     r"(?:जीना|जिंदा रहना) नहीं (?:चाहत\S+|है)", r"नहीं जीना",
@@ -500,6 +535,7 @@ HINGLISH = _rule(
     r"khoon", r"khun", r"behos\w*", r"saans", r"dard", r"chot", r"bukhaa?r", r"ulti", r"taklee?f", r"dikkat", r"takk?ar", r"durghatna",
     r"aag", r"seene", r"chh?aa?ti", r"maar\w*", r"mart[aei]", r"dhamk\w+", r"hamla", r"paise", r"paisa", r"khudkushi", r"saboot", r"sabut",
     r"tak", r"tabhi", r"agar", r"phir", r"sakt[aei]", r"batao", r"dekho", r"jao", r"raho", r"kahe", r"khana", r"peena", r"dawa", r"dawai", r"mahila",
+    r"udaa?s", r"mann", r"akel[aei]\w*", r"ghabra\w*", r"jeen[ae]", r"zindagi",
 )
 
 
@@ -589,6 +625,8 @@ def _result(
 # Replies that are not an incident type themselves.
 SPECIAL_INCIDENT: dict[ReplyKey, IncidentType] = {
     "self_harm": "unknown",
+    "emotional_support": "unknown",
+    "emotional_support_other": "unknown",
     "refusal": "unknown",
     "minor_cut": "medical_emergency",
     "medical_self": "medical_emergency",
@@ -599,6 +637,8 @@ SPECIAL_INCIDENT: dict[ReplyKey, IncidentType] = {
 }
 SPECIAL_CONTACTS: dict[ReplyKey, list[Contact]] = {
     "self_harm": [EMERGENCY, MENTAL_HEALTH],
+    "emotional_support": [MENTAL_HEALTH, EMERGENCY],
+    "emotional_support_other": [MENTAL_HEALTH, EMERGENCY],
     "no_guide": [EMERGENCY, AMBULANCE],
 }
 
@@ -700,6 +740,8 @@ def rule_answer(message: str, language: Language | None = None) -> ChatResult | 
     # "Cut myself while shaving" is an accident. All other rules still read the full message.
     self_harm = SELF_HARM.search(SHAVING_ACCIDENT.sub(" ", text)) is not None
     signs = [s for s, rule in DANGER_RULES.items() if s != "self_harm" and rule.search(text)]
+    # "I feel so sad that I cut my arm" may be self-harm, so it is treated like that.
+    self_harm = self_harm or bool(FEELING.search(text) and MAY_BE_SELF_HARM.search(text))
     if self_harm:
         return critical_answer(message, ["self_harm", *signs], language=language)
     if REFUSAL.search(text):
@@ -716,6 +758,9 @@ def rule_answer(message: str, language: Language | None = None) -> ChatResult | 
         return critical_answer(message, signs, language=language)
     if only_vehicle_damage(text):
         return _result("road_damage", language, "high")
+    # A body problem, violence or fraud keeps its own guide.
+    if incident_by_keywords(without_mind_words(text)) == "unknown" and (who := feeling(text)):
+        return _result("emotional_support_other" if who == "other" else "emotional_support", language, "high")
     if SMALL_TALK.fullmatch(text.strip(" .!?।,")):
         return _result("not_incident", language, "medium")
     return None
@@ -811,6 +856,8 @@ async def answer(
     if not facts.is_incident and incident_by_keywords(message) == "unknown":
         if hint and len(message.split()) <= 3:  # "Yes", after the first question about the picture.
             return _guide_result(hint, language, message)
+        if PROBLEM.search(normalise(message)):  # The AI called it small talk, but it is not.
+            return _result("no_guide", language, "high")
         return _result("not_incident", language, "medium")
     if not facts.guide_fits and not clearly_domestic(message):
         return _result("no_guide", language, "high")

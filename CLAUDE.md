@@ -49,6 +49,9 @@ Small college project for Windows, PowerShell 5.1 and Python 3.12. Keep it small
 - `minor_cut` and `road_damage` only if every word is on the calm list in `app/calm.py`. Any unknown word = the careful reply.
 - `app/who.py` decides in code who needs help: `medical_self`, `medical_emergency` (someone else) or `medical_unclear`.
   Bob never says "the person" to a user who is hurt. If something is stuck in a wound, `STUCK_STEP` replaces every press step.
+- `app/feelings.py`: feelings get `emotional_support` (or `emotional_support_other`), fixed, no AI, 14416 first, no question.
+  Self-harm wins over everything, then the danger signs. If unsure, use the self_harm reply. The page stays plain and calm.
+- A message with a feeling, pain or a problem never gets the small-talk reply.
 - A fallback logs only `ai_error`, `rate_limit`, `code_check`, `second_ai` or `daily_limit`.
 - The hint from the web page never beats the rules or the words. The AI may not name people the user did not name.
 - MCP (`app/mcp_server.py`): same key and limits as `/v1/chat`. The SDK repeats bad arguments in errors, so keep

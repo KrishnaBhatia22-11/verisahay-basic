@@ -74,15 +74,16 @@ function addStep(steps, text) {
 
 function showAnswer(answer) {
   const critical = answer.urgency === "critical";
-  // First stop everything that moves, so that a critical answer is there at once.
-  document.body.classList.toggle("still", critical);
-  const box = bubble(critical ? "critical" : "bob", answer.reply);
-  chat.classList.toggle("calm", critical);
+  const plain = critical || answer.guide.startsWith("emotional_support"); // No motion, no decoration.
+  // First stop everything that moves, so that the answer is there at once.
+  document.body.classList.toggle("still", plain);
+  const box = bubble(plain ? "critical" : "bob", answer.reply);
+  chat.classList.toggle("calm", plain);
   setMood("reassuring");
   box.lang = LANG[answer.language] || "en";
   const steps = add(box, "ol", "", "steps");
   for (const step of answer.steps) {
-    if (critical) add(steps, "li", step); // Plain and calm: only text.
+    if (plain) add(steps, "li", step); // Plain and calm: only text.
     else addStep(steps, step);
   }
   for (const contact of answer.contacts) {
