@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>VeriSahay</title>
+  <link rel="icon" href="/static/bob.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="call-bar" href="tel:112">Emergency: tap to call 112</a>
+
+  <main>
+    <h1>VeriSahay</h1>
+    <p class="lead">Tell Bob about an accident, medical emergency, violence or cyber fraud, and get safe steps and helplines in English, Hindi or Hinglish.</p>
+    <p class="demo"><strong>Student demo. Not for real emergencies. In an emergency, call 112.</strong></p>
+    <button id="start" class="primary" type="button">Chat with Bob</button>
+
+    <h2>How it works</h2>
+    <ol class="how">
+      <li><strong>Danger check.</strong> Signs such as bleeding, poisoning or a weapon get fixed steps at once, with 112 first. The AI does not write them.</li>
+      <li><strong>Layer 1: understand.</strong> Phone, Aadhaar, PAN, card, email and UPI details are hidden. Then an AI finds the type of incident and any danger sign.</li>
+      <li><strong>Layer 2: check.</strong> The AI may only reword simple approved steps. Code and a second AI model check the result.</li>
+      <li><strong>Safe fallback.</strong> If any check fails, you see the approved steps exactly as written.</li>
+    </ol>
+
+    <h2>Your privacy</h2>
+    <p>Messages are not saved by this site. If the danger check finds nothing, the message is sent to Groq, an AI service, with the details above hidden. Names and addresses are not hidden, so please do not type them.</p>
+  </main>
+
+  <button id="bob" type="button" aria-label="Open chat with Bob" aria-expanded="false" aria-controls="chat">
+    <img src="/static/bob.svg" alt="" width="84" height="84">
+  </button>
+
+  <section id="chat" role="dialog" aria-label="Chat with Bob" hidden>
+    <header>
+      <h2>Bob</h2>
+      <button id="hide" type="button">Hide</button>
+    </header>
+    <a class="call-bar" href="tel:112">Emergency: call 112</a>
+    <div id="messages" role="log" aria-live="polite"></div>
+    <p id="checking" role="status" hidden>Bob is checking...</p>
+
+    <form id="code-form" autocomplete="off" hidden>
+      <label for="code">Enter the demo code to chat</label>
+      <div class="row">
+        <input id="code" type="password" maxlength="200" autocomplete="off" required>
+        <button class="primary" type="submit">Enter</button>
+      </div>
+      <p id="code-error" role="alert"></p>
+    </form>
+
+    <form id="chat-form" autocomplete="off" hidden>
+      <label for="message" class="visually-hidden">What happened?</label>
+      <div class="row">
+        <input id="message" type="text" maxlength="2000" autocomplete="off" placeholder="Type what happened..." required>
+        <button id="send" class="primary" type="submit">Send</button>
+      </div>
+    </form>
+  </section>
+  <noscript><p class="demo">The chat needs JavaScript. In an emergency, call 112.</p></noscript>
+</body>
+</html>
