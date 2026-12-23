@@ -1,5 +1,6 @@
 """Start the local API, wait until it is healthy, open Bob, and stop the API on exit."""
 
+import os
 import socket
 import sys
 import threading
@@ -7,6 +8,8 @@ import time
 
 import httpx2
 import uvicorn
+
+os.environ["PUBLIC_MODE"] = "0"  # Bob on this laptop never needs the public keys.
 
 from app.main import app
 from bob import run_bob

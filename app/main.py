@@ -1,25 +1,32 @@
-"""The local API. Errors never repeat the user's message."""
+"""The API and the web page. Errors never repeat the user's message."""
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
+from starlette.exceptions import HTTPException
 
 from app import core
 from app.ai import create_ai
+from app.public import COOKIE_NAME, PublicAccess
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    app.state.ai = create_ai()
-    yield
-
-
-app = FastAPI(title="VeriSahay", lifespan=lifespan)
-app.state.ai = None
+WEB = Path(__file__).parent / "web"
+MAX_BODY_BYTES = 16_384
+CALL_112 = "In an emergency, call 112."
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+        "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 
 
 class ChatRequest(BaseModel):
@@ -33,19 +40,116 @@ class ChatRequest(BaseModel):
         return value
 
 
-@app.exception_handler(RequestValidationError)
-async def bad_request(request: Request, error: RequestValidationError) -> JSONResponse:
-    return JSONResponse(
-        status_code=422,
-        content={"error": "Send a message of 1 to 2000 characters. In an emergency, call 112."},
-    )
+class CodeRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=200)
 
 
-@app.get("/v1/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+class Refused(Exception):
+    """A request that is not answered. The text always mentions 112."""
+
+    def __init__(self, status: int, text: str, wait: int = 0) -> None:
+        self.status, self.text, self.wait = status, f"{text} {CALL_112}", wait
+
+    def response(self) -> JSONResponse:
+        headers = {"Retry-After": str(self.wait)} if self.wait else None
+        return JSONResponse({"error": self.text}, self.status, headers)
 
 
-@app.post("/v1/chat")
-async def chat(request: ChatRequest) -> core.ChatResult:
-    return await core.answer(request.message, app.state.ai)
+def _access(request: Request) -> PublicAccess | None:
+    return request.app.state.public
+
+
+def _client(request: Request) -> str | None:
+    access = _access(request)
+    if access is None:
+        return "local"
+    return access.client(request.headers.get("X-API-Key"), request.cookies.get(COOKIE_NAME))
+
+
+async def allow_chat(request: Request) -> None:
+    client = _client(request)
+    if client is None:
+        raise Refused(401, "Enter the demo code or send a valid X-API-Key.")
+    access = _access(request)
+    if access and (wait := access.message_wait(client)):
+        raise Refused(429, f"Too many messages. Try again in {wait} seconds.", wait)
+
+
+def create_app(public: PublicAccess | None) -> FastAPI:
+    """public=None is local mode: no keys and no limits."""
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        ai = create_ai()
+        app.state.ai = public.limit_ai(ai) if public else ai
+        yield
+
+    # The API docs pages are off because they load outside scripts.
+    app = FastAPI(title="VeriSahay", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.ai = None
+    app.state.public = public
+
+    @app.middleware("http")
+    async def protect(request: Request, call_next) -> Response:
+        if request.method == "POST":
+            length = request.headers.get("content-length", "")
+            if not length.isdecimal() or int(length) > MAX_BODY_BYTES:
+                return Refused(413, "The message is too long.").response()
+        response = await call_next(request)
+        response.headers.update(SECURITY_HEADERS)
+        response.headers["Cache-Control"] = (
+            "no-store" if request.url.path.startswith("/v1/") else "no-cache"
+        )
+        return response
+
+    @app.exception_handler(Refused)
+    async def refused(request: Request, error: Refused) -> JSONResponse:
+        return error.response()
+
+    @app.exception_handler(RequestValidationError)
+    async def bad_request(request: Request, error: RequestValidationError) -> JSONResponse:
+        return Refused(422, "Send a message of 1 to 2000 characters.").response()
+
+    @app.exception_handler(HTTPException)
+    async def other_error(request: Request, error: HTTPException) -> JSONResponse:
+        return Refused(error.status_code, "This request is not possible.").response()
+
+    @app.exception_handler(Exception)
+    async def unexpected(request: Request, error: Exception) -> JSONResponse:
+        return Refused(500, "Something went wrong.").response()
+
+    @app.get("/v1/health")
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.post("/v1/chat", dependencies=[Depends(allow_chat)])
+    async def chat(request: ChatRequest) -> core.ChatResult:
+        return await core.answer(request.message, app.state.ai)
+
+    @app.get("/v1/session")
+    async def session(request: Request) -> dict[str, bool]:
+        return {"unlocked": _client(request) is not None}
+
+    @app.post("/v1/session")
+    async def enter_code(body: CodeRequest, request: Request, response: Response) -> dict[str, bool]:
+        if public:
+            peer = request.client.host if request.client else "unknown"
+            address = request.headers.get("CF-Connecting-IP", peer)[:64]
+            if wait := public.code_wait(address):
+                raise Refused(429, f"Too many wrong codes. Try again in {wait} seconds.", wait)
+            if not public.code_is_right(body.code, address):
+                raise Refused(401, "That code is not right.")
+            response.set_cookie(
+                COOKIE_NAME, public.new_cookie(), httponly=True, secure=True, samesite="strict", path="/"
+            )
+        return {"unlocked": True}
+
+    @app.get("/", include_in_schema=False)
+    async def page() -> FileResponse:
+        return FileResponse(WEB / "index.html")
+
+    app.mount("/static", StaticFiles(directory=WEB), name="static")
+    return app
+
+
+app = create_app(PublicAccess.from_env(os.environ))
