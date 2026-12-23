@@ -243,3 +243,17 @@ def test_people_the_user_named_are_fine():
     one = core.replace(approved, steps=(approved.steps[1],))
     draft = core.Draft(steps=["Check if your friend is awake and breathing."])
     assert core.draft_passes_code_checks(one, draft, "english", "my friend has a fever")
+
+
+@pytest.mark.parametrize("message,hint,guide", [
+    ("yes", "cyber_fraud", "cyber_fraud"), ("yes", None, "not_incident"), ("what is the capital of France please", "cyber_fraud", "not_incident"),
+])
+def test_a_short_answer_to_the_topic_question_keeps_the_topic(message, hint, guide):
+    class NotAnIncident:
+        async def understand(self, text):
+            return core.Understanding(
+                incident_type="unknown", danger_signs=[], guide_fits=False, severity="minor", is_incident=False,
+                user_role="unknown", known_facts=[], unknown_facts=[],
+            )
+
+    assert asyncio.run(core.answer(message, NotAnIncident(), hint=hint)).guide == guide

@@ -728,6 +728,8 @@ async def answer(
     if facts.danger_signs or facts.severity == "critical":
         return critical_answer(message, facts.danger_signs, facts.incident_type, facts.guide_fits, language)
     if not facts.is_incident and incident_by_keywords(message) == "unknown":
+        if hint and len(message.split()) <= 3:  # "Yes", after the first question about the picture.
+            return _guide_result(hint, language)
         return _result("not_incident", language, "medium")
     if not facts.guide_fits and not clearly_domestic(message):
         return _result("no_guide", language, "high")

@@ -49,6 +49,11 @@ Small college project for Windows, PowerShell 5.1 and Python 3.12. Keep it small
 - MCP (`app/mcp_server.py`): same key and limits as `/v1/chat`. The SDK repeats bad arguments in errors, so keep
   `PrivateMCPServer`.
 
+## Design
+- Comic poster look: thick black outlines, flat colours, halftone dots. Red only for 112. No gradients, glow or emojis.
+- Drawings come from `scripts/draw_art.py`. Change the script, not the SVG files. Show help arriving, never the harm.
+- A critical answer hides all decoration: only 112, the steps and the contacts. Bob's faces are shared by page and desktop.
+
 ## Code
 - `app/core.py` has the logic and must not import FastAPI. `app/ai.py` has the Groq calls.
 - Models: `openai/gpt-oss-120b` (Layer 1 and writer), `qwen/qwen3.8-27b` (guard).

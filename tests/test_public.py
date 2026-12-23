@@ -276,7 +276,7 @@ def web(name):
 
 def test_page_has_the_required_content(app):
     page = client(app).get("/").text
-    for text in ("VeriSahay", "How it works", "Student demo. Not for real emergencies. In an emergency, call 112.", 'href="tel:112"'):
+    for text in ("VERISAHAY", "How Bob helps", "Jab kuch ho jaye... Bob ko batao!", "Talk to Bob", "Ghar par safe nahi hoon", "Student demo. Not for real emergencies. In an emergency, call 112.", 'href="tel:112"'):
         assert text in page
     for name in ("app.js", "style.css"):
         assert client(app).get(f"/static/{name}").status_code == 200
@@ -285,10 +285,49 @@ def test_page_has_the_required_content(app):
 def test_page_uses_no_outside_files_or_storage_or_html_injection():
     html, script, style = web("index.html"), web("app.js"), web("style.css")
     assert not re.findall(r"(?:src|href)=\"(?:https?:)?//", html)
-    assert "@import" not in style and "url(" not in style
+    assert "@import" not in style
+    assert all(link.startswith("/static/") for link in re.findall(r"url\([\"']?([^)\"']*)", style))
     assert not re.search(r"<script(?![^>]*src=)", html) and not re.search(r"\son\w+=|\sstyle=", html)
     for risky in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "localStorage", "sessionStorage", "indexedDB", "document.cookie", "console."):
         assert risky not in script
+
+
+def test_every_file_the_page_uses_exists_and_fonts_have_licences(app):
+    used = set(re.findall(r"/static/[\w./-]+\.\w+", web("index.html") + web("style.css")))
+    used |= {f"/static/art/bob-{mood}.svg" for mood in ("listening", "checking", "reassuring")}
+    assert len(used) > 12
+    for path in used:
+        assert client(app).get(path).status_code == 200, path
+    assert "font-src 'self'" in client(app).get("/").headers["content-security-policy"]
+    for name in ("Bangers", "Baloo2"):
+        assert "SIL OPEN FONT LICENSE" in web(f"fonts/OFL-{name}.txt")
+
+
+def test_page_topics_are_real_hints():
+    hints = re.findall(r'data-hint="(\w+)"', web("index.html"))
+    assert sorted(hints) == ["cyber_fraud", "domestic_violence", "medical_emergency", "road_accident", "violence"]
+    assert all(f"{hint}:" in web("app.js") for hint in hints)
+
+
+def test_style_is_flat_and_red_is_only_for_112():
+    style = web("style.css")
+    for banned in ("gradient(", "backdrop-filter", "blur("):
+        assert banned not in style.replace("radial-gradient(var(--dot)", "")  # Halftone dots only.
+    users = [rule.split("{")[0].strip() for rule in style.split("}") if "var(--red)" in rule]
+    assert users and all("call" in user for user in users)
+    art = [p.read_text(encoding="utf-8") for p in (ROOT / "app" / "web" / "art").glob("*.svg")]
+    assert len(art) == 14
+    for drawing in art:
+        assert "<script" not in drawing and "href" not in drawing
+        for colour in re.findall(r"#[0-9a-f]{6}", drawing):
+            r, g, b = (int(colour[i : i + 2], 16) for i in (1, 3, 5))
+            assert not (r > 180 and g < 90 and b < 90), colour
+
+
+@pytest.mark.parametrize("hint,status", [("cyber_fraud", 200), (None, 200), ("PRIVATE", 422)])
+def test_api_accepts_only_real_hints(app, hint, status):
+    response = client(app).post("/v1/chat", json={"message": "please help me", "hint": hint}, headers=KEY)
+    assert response.status_code == status and "PRIVATE" not in response.text
 
 
 # ---------- Deploy files ----------
