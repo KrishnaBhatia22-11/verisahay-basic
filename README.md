@@ -18,9 +18,12 @@ The most serious cases never go to the AI.
 - Covers road accidents, medical emergencies, violence, domestic violence and cyber fraud.
 - Understands English, Hindi and Hinglish.
 - Danger rules in code (not breathing, unconscious, any active bleeding, chest pain, weapon, death, fire,
-  self-harm) show fixed steps at once, with 112 first and no AI. If the AI finds a danger sign the rules
+  self-harm, poisoning, overdose, drowning, strangling, choking, electric shock, stroke, snakebite, seizure and
+  no heartbeat) show fixed steps at once, with 112 first and no AI. If the AI finds a danger sign the rules
   missed, Bob also switches to these steps. The AI can raise the urgency but never lower it.
-- Code decides the language. The main reply is always approved text; AI may only reword the steps.
+- Code decides the language. The main reply is always approved text; AI may only reword steps without a number
+  or a safety condition. All other steps are locked in code and shown exactly as approved.
+- Also has a web page and a protected public mode for a server.
 - Refuses to help with hiding evidence or escaping the police.
 - Hides phone, Aadhaar, PAN, card, email and UPI details before any AI call.
 - Two AI layers: one understands the message, the other checks the answer.
@@ -37,7 +40,9 @@ flowchart TD
     B -->|Not critical| D[Privacy mask]
     D --> E{Layer 1: gpt-oss-120b finds incident, danger signs and facts}
     E -->|Danger sign| C
-    E -->|No danger sign| F[Writer: gpt-oss-120b explains the approved steps]
+    E -->|No danger sign| K{Any step that may be reworded?}
+    K -->|No| J
+    K -->|Yes| F[Writer: gpt-oss-120b rewords only those steps]
     F --> G{Layer 2a: code checks numbers, steps and language}
     G -->|Pass| H{Layer 2b: qwen3.8-27b says safe?}
     H -->|Yes| I[Answer: Checked by two layers]
@@ -55,7 +60,9 @@ flowchart TD
 | `app/replies.py` | Approved steps in three languages |
 | `app/core.py` | Danger rules, privacy mask, checks and the whole flow |
 | `app/ai.py` | Groq calls |
-| `app/main.py` | API: `POST /v1/chat` and `GET /v1/health` |
+| `app/main.py` | API and web page |
+| `app/public.py` | Public mode: key, demo code, cookie and limits |
+| `app/web/` | The web page |
 | `bob.py` | Bob and the chat window |
 | `run.py` | Starts the API and Bob, and stops the API on exit |
 
@@ -75,6 +82,27 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }   # then put your Gro
 Bob appears at the bottom right. Click him to open or close the chat, and drag him to move.
 Right-click him and choose **Quit** to stop.
 
+## Web page and public mode
+
+![The VeriSahay web page](docs/images/page.png)
+
+With `PUBLIC_MODE=1` the server needs an `X-API-Key` header, or the demo code on the web page. It refuses to start
+if a secret is missing or short.
+
+| Setting | Rule |
+| --- | --- |
+| `API_KEY` | At least 24 characters, for the central project team |
+| `DEMO_CODE` | At least 8 characters, typed on the web page |
+| `COOKIE_SECRET` | At least 32 random characters |
+| `GROQ_API_KEY` | Your Groq key. Without it, only fixed steps are shown |
+
+- 10 messages a minute for each client, and 40 AI answers a day. After that, fixed steps.
+- 5 wrong codes in 15 minutes from one address, and 50 from everyone together.
+- The access log is off. The page saves nothing except one secure cookie that JavaScript cannot read.
+
+`render.yaml` is ready for Render's free plan, but **nothing is deployed yet**. To connect another app, see
+[docs/CONNECT.md](docs/CONNECT.md).
+
 ## Example messages
 
 | Message | What Bob does |
@@ -89,11 +117,12 @@ Right-click him and choose **Quit** to stop.
 
 Run the tests with `.\.venv\Scripts\python.exe -m pytest`.
 
-- **363 of 363 tests passed** on 23 December 2026 (Windows 11, Python 3.12). They use a fake AI and no internet.
+- **556 of 556 tests passed** on 23 December 2026 (Windows 11, Python 3.12). They use a fake AI and no internet.
 - **36 of 36 safety cases passed** with the fake AI, including 6 attacks.
 - **First live check: 3 of 8 cases passed** with the real Groq models. Four of the others hit the free rate limit.
 - **Second live check of the 5 failed cases: 1 of 5 passed.** The other 4 showed the correct fixed steps instead of
   the two-layer answer. Two were blocked correctly and two wrongly. The wrong block is fixed, but not checked live.
+- **Public server: 2 of 2 live messages passed**, and the web page passed all checks at three screen sizes in Edge.
 - Full tables: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 - With a server that never replied, Bob showed fixed steps after 8.1 seconds. With no connection, after 2.2 seconds.
 
@@ -107,6 +136,10 @@ Run the tests with `.\.venv\Scripts\python.exe -m pytest`.
 - The privacy mask finds number and ID patterns. It does not hide names or addresses.
   The masked message is sent to Groq.
 - The AI check can make mistakes. The 8-second limit is for each of the three AI calls, so the longest wait is about 24 seconds.
+- For violence, domestic violence and unknown messages every step is locked, so the label is always "Fixed safe steps".
+- Public limits are kept in memory. They start again when the server restarts or wakes up, so Groq's own limit is the
+  last stop. After 40 AI answers, only the danger rules look for danger signs, not the AI.
+- Someone who knows the demo code can enter it again to get a new client limit.
 - Each message is handled alone. Bob does not remember the one before.
 - The steps are general and are not medical or legal advice.
 
