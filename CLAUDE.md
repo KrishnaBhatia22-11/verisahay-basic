@@ -41,6 +41,14 @@ Small college project for Windows, PowerShell 5.1 and Python 3.12. Keep it small
 - One server instance only, because limits are in memory. Never write real values in `render.yaml`.
 - Keep `docs/CONNECT.md` and `requirements-server.txt` in step with the code. Don't deploy without my OK.
 
+## Answers
+- Never force a message into the wrong guide. `guide_fits` false = the `no_guide` reply. Small talk = `not_incident`.
+- `minor_cut` only for a clearly small cut. If unsure, critical. Critical bleeding outside a road accident uses the
+  medical reply plus the approved "press firmly" step, but never "press" when something is stuck inside.
+- The hint from the web page never beats the rules or the words. The AI may not name people the user did not name.
+- MCP (`app/mcp_server.py`): same key and limits as `/v1/chat`. The SDK repeats bad arguments in errors, so keep
+  `PrivateMCPServer`.
+
 ## Code
 - `app/core.py` has the logic and must not import FastAPI. `app/ai.py` has the Groq calls.
 - Models: `openai/gpt-oss-120b` (Layer 1 and writer), `qwen/qwen3.8-27b` (guard).

@@ -300,7 +300,7 @@ def test_server_requirements_match_and_leave_out_the_desktop():
 
     server = read("requirements-server.txt")
     assert server < read("requirements.txt")
-    assert {line.split("==")[0] for line in server} == {"fastapi", "uvicorn", "groq", "python-dotenv"}
+    assert {line.split("==")[0] for line in server} == {"fastapi", "uvicorn", "groq", "python-dotenv", "mcp"}
     assert (ROOT / ".python-version").read_text().strip() == "3.12"
 
 

@@ -11,9 +11,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from starlette.exceptions import HTTPException
+from starlette.routing import Route
 
 from app import core
+from app.contacts import IncidentType
 from app.ai import create_ai
+from app.mcp_server import McpEndpoint, build_mcp, mcp_app
 from app.public import COOKIE_NAME, PublicAccess
 
 WEB = Path(__file__).parent / "web"
@@ -31,6 +34,7 @@ SECURITY_HEADERS = {
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
+    hint: IncidentType | None = None  # The topic tapped on the web page.
 
     @field_validator("message")
     @classmethod
@@ -82,7 +86,10 @@ def create_app(public: PublicAccess | None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ai = create_ai()
         app.state.ai = public.limit_ai(ai) if public else ai
-        yield
+        server = build_mcp(app)
+        app.state.mcp = mcp_app(server, public is not None)
+        async with server.session_manager.run():
+            yield
 
     # The API docs pages are off because they load outside scripts.
     app = FastAPI(title="VeriSahay", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -98,7 +105,7 @@ def create_app(public: PublicAccess | None) -> FastAPI:
         response = await call_next(request)
         response.headers.update(SECURITY_HEADERS)
         response.headers["Cache-Control"] = (
-            "no-store" if request.url.path.startswith("/v1/") else "no-cache"
+            "no-store" if request.url.path.startswith(("/v1/", "/mcp")) else "no-cache"
         )
         return response
 
@@ -124,7 +131,7 @@ def create_app(public: PublicAccess | None) -> FastAPI:
 
     @app.post("/v1/chat", dependencies=[Depends(allow_chat)])
     async def chat(request: ChatRequest) -> core.ChatResult:
-        return await core.answer(request.message, app.state.ai)
+        return await core.answer(request.message, app.state.ai, hint=request.hint)
 
     @app.get("/v1/session")
     async def session(request: Request) -> dict[str, bool]:
@@ -148,6 +155,7 @@ def create_app(public: PublicAccess | None) -> FastAPI:
     async def page() -> FileResponse:
         return FileResponse(WEB / "index.html")
 
+    app.router.routes.append(Route("/mcp", endpoint=McpEndpoint(app)))
     app.mount("/static", StaticFiles(directory=WEB), name="static")
     return app
 

@@ -565,9 +565,14 @@ def _guide_result(incident: IncidentType, language: Language) -> ChatResult:
     return _result(incident, language, "medium" if incident == "unknown" else "high")
 
 
-def fixed_answer(message: str) -> ChatResult:
-    """Approved steps chosen by keywords. Needs no internet."""
-    return _guide_result(incident_by_keywords(message), detect_language(message))
+def fixed_answer(
+    message: str, language: Language | None = None, hint: IncidentType | None = None
+) -> ChatResult:
+    """Approved steps chosen by keywords. The hint is used only if the words say nothing."""
+    incident = incident_by_keywords(message)
+    if incident == "unknown" and hint:
+        incident = hint
+    return _guide_result(incident, language or detect_language(message))
 
 
 def _critical_incident(
@@ -592,9 +597,10 @@ def critical_answer(
     signs: list[DangerSign],
     ai_incident: IncidentType = "unknown",
     guide_fits: bool = True,
+    language: Language | None = None,
 ) -> ChatResult:
     """Fixed steps for a danger found by the rules or by Layer 1. 112 comes first."""
-    language = detect_language(message)
+    language = language or detect_language(message)
     call_now = CALL_NOW[language]
     if "self_harm" in signs:
         return _result("self_harm", language, "critical")
@@ -620,15 +626,15 @@ def critical_answer(
     return _result(incident, language, "critical", reply=reply, steps=steps, contacts=contacts)
 
 
-def rule_answer(message: str) -> ChatResult | None:
+def rule_answer(message: str, language: Language | None = None) -> ChatResult | None:
     """Everything code decides alone. The AI is never used for these."""
     text = normalise(message)
-    language = detect_language(message)
+    language = language or detect_language(message)
     # "Cut myself while shaving" is an accident. All other rules still read the full message.
     self_harm = SELF_HARM.search(SHAVING_ACCIDENT.sub(" ", text)) is not None
     signs = [s for s, rule in DANGER_RULES.items() if s != "self_harm" and rule.search(text)]
     if self_harm:
-        return critical_answer(message, ["self_harm", *signs])
+        return critical_answer(message, ["self_harm", *signs], language=language)
     if REFUSAL.search(text):
         return _result("refusal", language, "critical" if signs else "medium")
     if is_small_cut(text, signs):
@@ -636,7 +642,7 @@ def rule_answer(message: str) -> ChatResult | None:
     if not signs and BIG_CUT.search(text) and SMALL_PLACE.search(text) and not CYBER.search(text):
         signs = ["bleeding"]  # A cut that is not clearly small, even if no blood is mentioned.
     if signs:
-        return critical_answer(message, signs)
+        return critical_answer(message, signs, language=language)
     if SMALL_TALK.fullmatch(text.strip(" .!?।,")):
         return _result("not_incident", language, "medium")
     return None
@@ -669,7 +675,18 @@ def _numbers(text: str) -> set[str]:
     return {"".join(str(int(d)) for d in run) for run in re.findall(r"\d+", text)}
 
 
-def draft_passes_code_checks(approved: Reply, draft: Draft, language: Language) -> bool:
+# People the AI must not invent. It may name them only if the user did.
+RELATIVE = _rule(
+    r"friends?", r"mother", r"father", r"mom", r"mum", r"dad", r"brother", r"sister", r"son", r"daughter", r"wife", r"husband", r"child", r"baby", r"uncle", r"aunt", r"grand\w+", r"neighbou?r",
+    r"dost\w*", r"maa", r"mummy", r"papa", r"pita\w*", r"bhai", r"behen", r"beta", r"beti", r"pati", r"patni", r"bachch?\w+", r"padosi",
+    r"दोस्त", r"मां", r"मम्मी", r"पापा", r"पिता\S*", r"भाई", r"बहन", r"बेट[ाे]", r"बेटी", r"पति", r"पत्नी", r"बच्च\S+", r"पड़ोसी",
+)
+
+
+def draft_passes_code_checks(
+    approved: Reply, draft: Draft, language: Language, message: str = ""
+) -> bool:
+    known = normalise(message + " " + " ".join(approved.steps))
     if len(draft.steps) != len(approved.steps):
         return False
     for original, written in zip(approved.steps, draft.steps):
@@ -677,6 +694,8 @@ def draft_passes_code_checks(approved: Reply, draft: Draft, language: Language) 
             return False
         # Hindi needs Devanagari, the others must not have it, and Hinglish must not become English.
         if detect_language(written) != language:
+            return False
+        if any(person not in known for person in RELATIVE.findall(normalise(written))):
             return False
         numbers = _numbers(written)
         # Exactly the helplines of the approved step: none added, none dropped.
@@ -688,29 +707,34 @@ def draft_passes_code_checks(approved: Reply, draft: Draft, language: Language) 
 # ---------- The whole flow ----------
 
 
-async def answer(message: str, ai: AI | None) -> ChatResult:
-    decided = rule_answer(message)
+async def answer(
+    message: str, ai: AI | None, language: Language | None = None, hint: IncidentType | None = None
+) -> ChatResult:
+    """language: only when the caller asks for one. hint: the topic tapped on the web page."""
+    language = language or detect_language(message)
+    decided = rule_answer(message, language)
     if decided:
         return decided
     if ai is None:
-        return fixed_answer(message)
+        return fixed_answer(message, language, hint)
 
-    language = detect_language(message)
     try:
         facts = await ai.understand(mask_private(message))
     except Exception:
         # Any AI problem means fixed steps. The error may hold user text, so it is not logged.
-        return fixed_answer(message)
+        return fixed_answer(message, language, hint)
 
     # The AI may raise the urgency. It can never lower it, because the rules ran first.
     if facts.danger_signs or facts.severity == "critical":
-        return critical_answer(message, facts.danger_signs, facts.incident_type, facts.guide_fits)
+        return critical_answer(message, facts.danger_signs, facts.incident_type, facts.guide_fits, language)
     if not facts.is_incident and incident_by_keywords(message) == "unknown":
         return _result("not_incident", language, "medium")
     if not facts.guide_fits and not clearly_domestic(message):
         return _result("no_guide", language, "high")
 
     incident = choose_incident(message, facts.incident_type)
+    if incident == "unknown" and hint:
+        incident = hint
     fallback = _guide_result(incident, language)
     positions = open_steps(incident)
     if not positions:
@@ -721,7 +745,7 @@ async def answer(message: str, ai: AI | None) -> ChatResult:
     rewordable = replace(approved, steps=tuple(approved.steps[i] for i in positions))
     try:
         draft = await ai.write(rewordable, facts, language)
-        if not draft_passes_code_checks(rewordable, draft, language):
+        if not draft_passes_code_checks(rewordable, draft, language, message):
             return fallback
         if await ai.is_safe(rewordable, draft, facts, language) is not True:
             return fallback

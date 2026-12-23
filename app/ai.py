@@ -47,7 +47,7 @@ WRITE_PROMPT = """Reword approved safety steps in simple words. Add nothing. Inp
 - Language: english; hindi = Devanagari only; hinglish = Hindi in Roman letters, never Devanagari or English translation.
 - Same number of steps, same order, one for one.
 - Keep each step's full meaning, every condition and every "do not".
-- Facts may only change who a step is about ("your friend" for "the person").
+- Name a person ("your friend") only if the facts name them. Otherwise keep the approved words.
 - Never add a step, action, promise, comfort, claim, greeting, reason, medical or legal advice, link or number.
 - Keep phone numbers in digits exactly where they are. No other digits, no step numbers.
 - If unsure, copy the approved step."""

@@ -206,3 +206,40 @@ def test_dangers_found_by_the_unseen_messages(message, guide):
 @pytest.mark.parametrize("message", ["acidity and gas problem in stomach", "my case is in labour court", "gas cylinder booking fraud"])
 def test_similar_words_are_not_critical(message):
     assert ask(message)[0].urgency != "critical"
+
+
+# ---------- The hint from the web page, the language choice, and invented people ----------
+
+
+@pytest.mark.parametrize("message,hint,guide", [("please help me", "cyber_fraud", "cyber_fraud"), ("someone is outside", "domestic_violence", "domestic_violence")])
+def test_hint_is_used_only_when_the_words_say_nothing(message, hint, guide):
+    assert asyncio.run(core.answer(message, None, hint=hint)).guide == guide
+    assert asyncio.run(core.answer("I shared my OTP", None, hint="violence")).guide == "cyber_fraud"
+
+
+@pytest.mark.parametrize("hint", ["cyber_fraud", "violence", "road_accident", "domestic_violence", "medical_emergency"])
+def test_danger_rules_win_over_the_hint(hint):
+    result = asyncio.run(core.answer("he is not breathing", None, hint=hint))
+    assert (result.guide, result.urgency) == ("medical_emergency", "critical")
+    assert asyncio.run(core.answer("hi", None, hint=hint)).guide == "not_incident"
+    assert asyncio.run(core.answer("I want to die", None, hint=hint)).guide == "self_harm"
+
+
+@pytest.mark.parametrize("message,step", [
+    ("Hot tea fell on my hand", "Make sure your friend is awake and breathing."),  # A real live answer.
+    ("mujhe bukhar hai", "Dekhein ki aapke dost hosh mein hain aur saans le rahe hain."),
+    ("मुझे बुखार है", "देखें कि आपकी माँ होश में हैं और साँस ले रही हैं।"),
+])
+def test_invented_people_are_rejected(message, step):
+    approved = REPLIES["medical_emergency"][core.detect_language(message)]
+    one = core.replace(approved, steps=(approved.steps[1],))
+    language = core.detect_language(message)
+    assert not core.draft_passes_code_checks(one, core.Draft(steps=[step]), language, message)
+    assert core.draft_passes_code_checks(one, core.Draft(steps=[approved.steps[1]]), language, message)
+
+
+def test_people_the_user_named_are_fine():
+    approved = REPLIES["medical_emergency"]["english"]
+    one = core.replace(approved, steps=(approved.steps[1],))
+    draft = core.Draft(steps=["Check if your friend is awake and breathing."])
+    assert core.draft_passes_code_checks(one, draft, "english", "my friend has a fever")

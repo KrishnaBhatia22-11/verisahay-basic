@@ -5,16 +5,19 @@ For the central project team. **Student demo, not for real emergencies.** Always
 | | |
 | --- | --- |
 | Base URL | `https://YOUR-SERVICE.onrender.com` (placeholder, not deployed yet) |
-| Chat | `POST /v1/chat` |
+| By API | `POST /v1/chat` |
+| By MCP | `/mcp` (streamable HTTP), for AI agents |
 | Health | `GET /v1/health` returns `{"status": "ok"}`, no key needed |
 | Key | Header `X-API-Key`. Ask the VeriSahay team for it. Keep it on your server, never in a web page or in Git |
 
 **The first call may take about a minute if the free server was asleep.** Use a timeout of 90 seconds.
 Call from your server, not from a browser: CORS is closed.
 
-## Request and response
+Use the **API** if your code decides when to ask VeriSahay. Use **MCP** if an AI agent decides. Both give the same answer.
 
-`message` is the only field: text of 1 to 2000 characters in English, Hindi or Hinglish.
+## Connect by API
+
+`message` is the only field you need: text of 1 to 2000 characters in English, Hindi or Hinglish.
 Each message is handled alone, so send all the facts together.
 
 ```http
@@ -100,10 +103,10 @@ Every error is `{"error": "..."}` and says to call 112 in an emergency. It never
 
 ## Limits
 
-- 10 messages a minute for the API key. All your users share this.
+- 10 messages a minute for the API key, API and MCP together. All your users share this.
 - 40 AI answers a day for the whole server (UTC day). After that you still get the fixed steps with status 200.
 
-## Python example
+## Python example for the API
 
 ```python
 import os
@@ -130,3 +133,62 @@ else:
     for contact in answer["contacts"]:
         print(contact["number"], contact["name"])
 ```
+
+## Connect by MCP
+
+| Tool | Arguments | Use it when |
+| --- | --- | --- |
+| `incident_get_guidance` | `message` (needed), `language` (optional: `english`, `hindi`, `hinglish`) | The user describes something that happened |
+| `incident_find_contacts` | `incident_type` (optional, values above) | The user only wants a helpline number |
+
+- Send the header `X-API-Key` with every request. A missing or wrong key gets status 401.
+- Only tool calls count for the 10 a minute, not listing the tools.
+- A tool error has `is_error` = true. It never repeats the message and says to call 112 in an emergency.
+- Without `language`, the answer has the language and script of the message.
+- Bob has not called anyone. Your agent must show `reply`, all `steps`, `contacts` and `notice` unchanged.
+
+Any MCP client that supports streamable HTTP and your own headers can connect. With the official Python SDK
+(`pip install mcp==2.4.1`):
+
+```python
+import asyncio
+import os
+
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+
+MCP_URL = "https://YOUR-SERVICE.onrender.com/mcp"
+
+
+async def main():
+    headers = {"X-API-Key": os.environ["VERISAHAY_API_KEY"]}
+    async with httpx2.AsyncClient(headers=headers, timeout=90) as http:
+        async with Client(streamable_http_client(MCP_URL, http_client=http)) as client:
+            tools = (await client.list_tools()).tools
+            print([tool.name for tool in tools])
+
+            answer = await client.call_tool(
+                "incident_get_guidance", {"message": "Mere account se paise kat gaye"}
+            )
+            if answer.is_error:
+                print(answer.content[0].text)
+            else:
+                print(answer.structured_content["reply"])
+                print(answer.structured_content["steps"])
+
+            numbers = await client.call_tool(
+                "incident_find_contacts", {"incident_type": "cyber_fraud"}
+            )
+            print(numbers.structured_content["contacts"][0]["number"])
+
+
+asyncio.run(main())
+```
+
+Built with the official docs for the MCP Python SDK 2.4.1:
+[tools](https://py.sdk.modelcontextprotocol.io/servers/tools/),
+[errors](https://py.sdk.modelcontextprotocol.io/servers/handling-errors/),
+[adding MCP to an existing app](https://py.sdk.modelcontextprotocol.io/run/asgi/),
+[deploying](https://py.sdk.modelcontextprotocol.io/run/deploy/) and
+[client transports](https://py.sdk.modelcontextprotocol.io/client/transports/).
