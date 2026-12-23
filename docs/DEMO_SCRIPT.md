@@ -5,7 +5,7 @@ this page open to copy the messages. Send at most two AI messages a minute, beca
 
 | Time | Do this | Say this |
 | --- | --- | --- |
-| 0:00 | Show Bob on the screen. Drag him, then click him. | "In an emergency people panic. Bob gives approved first steps in English, Hindi or Hinglish. He is a student demo and does not call anyone." |
+| 0:00 | Show Bob on the screen. Drag him, then click him. | "In an emergency people panic. Bob gives approved first steps in English, Hindi or Hinglish. He is a prototype and does not call anyone." |
 | 0:20 | **1. Critical.** Send: `bike accident hua hai, dost ka khoon beh raha hai` | "Bleeding is a danger sign. Code found it, so no AI was used. All decoration is gone: only 112, the steps and the contacts." |
 | 0:50 | **2. Small cut.** Send: `I cut my finger with broken glass, it is bleeding` | "Bob does not treat every cut as critical, but he says when to call 112." |
 | 1:10 | **3. AI is used.** Send: `mere account se paise kat gaye, maine OTP bata diya tha` | "Layer 1 understood the message. The AI reworded only step 3. The steps with 1930 and the bank are locked. Code and a second AI checked it: *Checked by two layers*." |

@@ -43,7 +43,7 @@ QLabel { color: #1a1a1a; }
 #hide, #send { background: #ffffff; color: #1a1a1a; border: 3px solid #1a1a1a; border-radius: 6px; padding: 4px 14px; font-weight: 800; }
 #hide:hover, #send:hover { background: #c9ecfb; }
 #emergency { background: #c62828; color: white; font-size: 16px; font-weight: 800; padding: 4px; }
-#demo { background: white; border-bottom: 3px solid #1a1a1a; font-size: 13px; font-weight: 700; padding: 1px; }
+#prototype { font-size: 13px; font-weight: 700; }
 #scroll, #messages { background: #fff8e7; border: none; }
 #chat[calm="true"], #chat[calm="true"] #header, #chat[calm="true"] #scroll, #chat[calm="true"] #messages { background: white; }
 #user, #bob { background: white; border: 3px solid #1a1a1a; border-radius: 15px; }
@@ -53,8 +53,14 @@ QLabel { color: #1a1a1a; }
 #critical #number { background: white; }
 #step { font-size: 17px; }
 #critical #reply { font-size: 17px; font-weight: 700; }
-#contact { background: #c9ecfb; border: 2px solid #1a1a1a; border-radius: 6px; padding: 4px 8px; }
+#card { background: #fff8e7; border: 3px solid #1a1a1a; border-radius: 7px; }
+#critical #card { background: white; border: none; }
+#contact { background: #ffd23f; border: 3px solid #1a1a1a; border-radius: 6px; }
 #critical #contact { background: white; }
+#contact #tel { font-size: 23px; font-weight: 800; }
+#contact #tel_name { font-size: 15px; font-weight: 700; }
+#critical #contact[main="true"], #contact[main="true"] { background: #c62828; }
+#contact[main="true"] QLabel { color: white; }
 #question, #checking { font-weight: 700; }
 #two_layers, #fixed_steps, #notice { font-size: 13px; font-weight: 600; }
 #bottom { background: white; border-top: 3px solid #1a1a1a; }
@@ -136,14 +142,15 @@ class ChatWindow(QWidget):
         self.face.setFixedSize(48, 48)
         self.set_mood("listening")
         row.addWidget(self.face)
-        row.addWidget(label("Bob", "title"), 1)
+        names = QVBoxLayout()
+        names.setSpacing(0)
+        names.addWidget(label("Bob", "title"))
+        names.addWidget(label("Prototype. In a real emergency, call 112, not Bob.", "prototype"))
+        row.addLayout(names, 1)
         row.addWidget(hide)
 
         emergency = label("Emergency: call 112", "emergency")
         emergency.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        demo = label("Student demo. Not for real emergencies.", "demo")
-        demo.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         messages = QWidget(objectName="messages")
         self.messages = QVBoxLayout(messages)
@@ -174,7 +181,6 @@ class ChatWindow(QWidget):
         layout.setSpacing(0)
         layout.addWidget(header)
         layout.addWidget(emergency)
-        layout.addWidget(demo)
         layout.addWidget(self.scroll, 1)
         layout.addWidget(self.checking)
         layout.addWidget(bottom)
@@ -219,16 +225,26 @@ class ChatWindow(QWidget):
         bubble = self._add_bubble("critical" if critical else "bob", result.reply)
         box = bubble.layout()
         for number, step in enumerate(result.steps, 1):
-            row = QHBoxLayout()
+            card = QFrame(objectName="card")
+            row = QHBoxLayout(card)
+            row.setContentsMargins(*((0, 0, 0, 0) if critical else (8, 6, 8, 6)))
             row.setSpacing(8)
             badge = label(str(number), "number")
             badge.setFixedSize(32, 32)
             badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
             row.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
             row.addWidget(label(step, "step"), 1)
-            box.addLayout(row)
+            box.addWidget(card)
         for contact in result.contacts:
-            box.addWidget(label(f"{contact.number}  -  {contact.name}: {contact.use_for}", "contact"))
+            button = QFrame(objectName="contact")
+            button.setProperty("main", contact.number == "112")
+            row = QHBoxLayout(button)
+            row.setContentsMargins(12, 4, 12, 4)
+            number = label(contact.number, "tel")
+            number.setMinimumWidth(66)
+            row.addWidget(number)
+            row.addWidget(label(contact.name, "tel_name"), 1)
+            box.addWidget(button)
         if result.next_question and not critical:
             box.addWidget(label(result.next_question, "question"))
         checked = "Checked by two layers" if result.checked_by == "two_layers" else "Fixed safe steps"

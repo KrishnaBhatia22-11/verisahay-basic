@@ -1,6 +1,6 @@
 # Connect to VeriSahay
 
-For the central project team. **Student demo, not for real emergencies.** Always show your users 112.
+For the central project team. **Prototype, not for real emergencies.** Always show your users 112.
 
 | | |
 | --- | --- |

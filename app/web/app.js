@@ -13,6 +13,13 @@ const QUESTIONS = {
   domestic_violence: "Is it safe to type right now? You can press Hide at any time.\nक्या अभी लिखना सुरक्षित है? आप कभी भी Hide दबा सकते हैं।",
   cyber_fraud: "Did you lose money or share an OTP? Tell me what happened.\nक्या पैसे कटे हैं या आपने OTP बताया है? बताइए, क्या हुआ?",
 };
+// Made-up messages that anyone can tap to see how Bob answers.
+const EXAMPLES = [
+  "Mere account se paise kat gaye",
+  "My scooter hit a wall and the mirror is broken",
+  "मेरी माँ को तेज़ बुखार है",
+  "I cut my finger with broken glass, it is bleeding",
+];
 const LANG = { english: "en", hindi: "hi", hinglish: "hi-Latn" };
 const TIMEOUT_MS = 60000;
 
@@ -56,7 +63,8 @@ function showAnswer(answer) {
     link.lang = "en";
     if (/^\d+$/.test(contact.number)) link.href = `tel:${contact.number}`;
     add(link, "strong", contact.number);
-    link.append(` - ${contact.name}: ${contact.use_for}`);
+    if (contact.number === "112") link.classList.add("call-112");
+    add(link, "span", contact.name);
   }
   if (answer.next_question) add(box, "p", answer.next_question, "question");
   const two = answer.checked_by === "two_layers";
@@ -65,7 +73,21 @@ function showAnswer(answer) {
   messages.scrollTop = box.offsetTop - 12;
 }
 
+function showExamples() {
+  if ($("examples")) return;
+  const box = add(messages, "div", "", "examples");
+  box.id = "examples";
+  add(box, "p", "Or tap an example:");
+  for (const text of EXAMPLES) {
+    const button = add(box, "button", text);
+    button.type = "button";
+    button.lang = /[\u0900-\u097f]/.test(text) ? "hi" : "en";
+    button.addEventListener("click", () => sendMessage(text));
+  }
+}
+
 function setLocked(locked) {
+  if (!locked) showExamples();
   codeForm.hidden = !locked;
   chatForm.hidden = locked;
   if (!chat.hidden) (locked ? $("code") : $("message")).focus();
@@ -73,6 +95,7 @@ function setLocked(locked) {
 
 function setBusy(busy) {
   $("checking").hidden = !busy;
+  if (busy) messages.scrollTop = messages.scrollHeight;
   $("send").disabled = busy;
   codeForm.querySelector("button").disabled = busy;
 }
@@ -106,6 +129,7 @@ async function openChat(topic) {
   hint = topic || null;
   opener = document.activeElement === document.body ? bob : document.activeElement;
   chat.hidden = false;
+  document.body.classList.add("chat-open");
   bob.setAttribute("aria-expanded", "true");
   messages.replaceChildren();
   setMood("listening");
@@ -121,6 +145,7 @@ function hideChat() {
   current = null;
   hint = null;
   chat.hidden = true;
+  document.body.classList.remove("chat-open");
   chat.classList.remove("calm");
   bob.setAttribute("aria-expanded", "false");
   messages.replaceChildren();
@@ -166,10 +191,9 @@ codeForm.addEventListener("submit", async (event) => {
   }
 });
 
-chatForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const message = $("message").value.trim();
+async function sendMessage(message) {
   if (!message || current) return;
+  $("examples")?.remove();
   $("message").value = "";
   chat.classList.remove("calm");
   bubble("user", message);
@@ -186,4 +210,9 @@ chatForm.addEventListener("submit", async (event) => {
   if (result.status === 401) setLocked(true);
   // On a phone, focus would open the keyboard over the answer.
   else if (matchMedia("(pointer: fine)").matches) $("message").focus({ preventScroll: true });
+}
+
+chatForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  sendMessage($("message").value.trim());
 });

@@ -1,5 +1,6 @@
 """The API and the web page. Errors never repeat the user's message."""
 
+import html
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -7,14 +8,14 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from starlette.exceptions import HTTPException
 from starlette.routing import Route
 
 from app import core
-from app.contacts import IncidentType
+from app.contacts import CHILD, CYBER_FRAUD, EMERGENCY, WOMEN, IncidentType
 from app.ai import create_ai
 from app.mcp_server import McpEndpoint, build_mcp, mcp_app
 from app.public import COOKIE_NAME, PublicAccess
@@ -30,6 +31,16 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
 }
+
+
+def build_page() -> str:
+    """The web page, with the footer helplines taken from contacts.py."""
+    links = "".join(
+        f'<li><a href="tel:{c.number}"><strong>{c.number}</strong> {html.escape(c.name)}</a></li>'
+        for c in (EMERGENCY, CYBER_FRAUD, WOMEN, CHILD)
+    )
+    text = (WEB / "index.html").read_text(encoding="utf-8")
+    return text.replace("<!-- helplines -->", f"<ul>{links}</ul>")
 
 
 class ChatRequest(BaseModel):
@@ -73,7 +84,7 @@ def _client(request: Request) -> str | None:
 async def allow_chat(request: Request) -> None:
     client = _client(request)
     if client is None:
-        raise Refused(401, "Enter the demo code or send a valid X-API-Key.")
+        raise Refused(401, "Enter your access code or send a valid X-API-Key.")
     access = _access(request)
     if access and (wait := access.message_wait(client)):
         raise Refused(429, f"Too many messages. Try again in {wait} seconds.", wait)
@@ -151,9 +162,11 @@ def create_app(public: PublicAccess | None) -> FastAPI:
             )
         return {"unlocked": True}
 
+    page_html = build_page()
+
     @app.get("/", include_in_schema=False)
-    async def page() -> FileResponse:
-        return FileResponse(WEB / "index.html")
+    async def page() -> HTMLResponse:
+        return HTMLResponse(page_html)
 
     app.router.routes.append(Route("/mcp", endpoint=McpEndpoint(app)))
     app.mount("/static", StaticFiles(directory=WEB), name="static")

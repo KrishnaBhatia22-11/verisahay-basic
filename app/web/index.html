@@ -12,8 +12,8 @@
 </head>
 <body>
   <a class="call-bar" href="tel:112">Emergency: tap to call 112</a>
-  <p class="demo">Student demo. Not for real emergencies. In an emergency, call 112.</p>
 
+  <div id="page">
   <main>
     <section class="cover">
       <img class="street" src="/static/art/street.svg" alt="">
@@ -69,6 +69,13 @@
     <p>This site does not save messages. If the danger check finds nothing, your message goes to Groq, an AI service. Phone, Aadhaar, PAN, card, email and UPI details are hidden first. Names and addresses are not hidden, so please do not type them.</p>
   </main>
 
+  <footer>
+    <p class="name">VeriSahay</p>
+    <!-- helplines -->
+    <p class="prototype">Prototype. In a real emergency, call 112, not Bob.</p>
+  </footer>
+  </div>
+
   <button id="bob" type="button" aria-label="Open chat with Bob" aria-expanded="false" aria-controls="chat">
     <img src="/static/art/bob-happy.svg" alt="" width="84" height="84">
   </button>
@@ -76,16 +83,18 @@
   <section id="chat" role="dialog" aria-label="Chat with Bob" hidden>
     <header>
       <img id="face" src="/static/art/bob-listening.svg" alt="" width="52" height="52">
-      <h2>Bob</h2>
+      <div class="who">
+        <h2>Bob</h2>
+        <p class="prototype">Prototype. In a real emergency, call 112, not Bob.</p>
+      </div>
       <button id="hide" type="button">Hide</button>
     </header>
     <a class="call-bar" href="tel:112">Emergency: call 112</a>
-    <p class="demo">Student demo. Not for real emergencies.</p>
     <div id="messages" role="log" aria-live="polite" tabindex="0" aria-label="Messages"></div>
-    <p id="checking" role="status" hidden>Bob is checking...</p>
+    <p id="checking" role="status" hidden><img src="/static/art/bob-checking.svg" alt="" width="64" height="64">Bob is checking...</p>
 
     <form id="code-form" autocomplete="off" hidden>
-      <label for="code">Enter the demo code to chat</label>
+      <label for="code">Enter your access code</label>
       <div class="row">
         <input id="code" type="password" maxlength="200" autocomplete="off" required>
         <button class="primary" type="submit">Enter</button>
@@ -101,6 +110,6 @@
       </div>
     </form>
   </section>
-  <noscript><p class="demo">The chat needs JavaScript. In an emergency, call 112.</p></noscript>
+  <noscript><p class="no-script">The chat needs JavaScript. In an emergency, call 112.</p></noscript>
 </body>
 </html>

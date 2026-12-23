@@ -53,7 +53,7 @@ def build_mcp(app: FastAPI) -> MCPServer:
     server = PrivateMCPServer(
         "VeriSahay",
         instructions=(
-            "Approved first steps and Indian helplines for incidents. A student demo, not for real "
+            "Approved first steps and Indian helplines for incidents. A prototype, not for real "
             "emergencies. It has not called anyone. In an emergency, call 112."
         ),
         log_level=None,

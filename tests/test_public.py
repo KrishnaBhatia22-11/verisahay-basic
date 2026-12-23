@@ -276,7 +276,7 @@ def web(name):
 
 def test_page_has_the_required_content(app):
     page = client(app).get("/").text
-    for text in ("VERISAHAY", "How Bob helps", "Jab kuch ho jaye... Bob ko batao!", "Talk to Bob", "Ghar par safe nahi hoon", "Student demo. Not for real emergencies. In an emergency, call 112.", 'href="tel:112"'):
+    for text in ("VERISAHAY", "How Bob helps", "Jab kuch ho jaye... Bob ko batao!", "Talk to Bob", "Ghar par safe nahi hoon", "Prototype. In a real emergency, call 112, not Bob.", 'href="tel:112"'):
         assert text in page
     for name in ("app.js", "style.css"):
         assert client(app).get(f"/static/{name}").status_code == 200
