@@ -5,6 +5,7 @@ Must not import FastAPI. Must never log or store message text.
 
 import re
 import unicodedata
+from dataclasses import replace
 from typing import Literal, Protocol
 
 from pydantic import BaseModel
@@ -15,7 +16,9 @@ from app.replies import CALL_NOW, NOTICE, REPLIES, Reply
 
 Urgency = Literal["critical", "high", "medium"]
 DangerSign = Literal[
-    "self_harm", "weapon", "not_breathing", "unconscious", "bleeding", "chest_pain", "fire", "death"
+    "self_harm", "weapon", "not_breathing", "unconscious", "bleeding", "chest_pain", "fire", "death",
+    "poisoning", "overdose", "drowning", "strangling", "choking", "electric_shock", "stroke",
+    "snakebite", "seizure", "no_heartbeat",
 ]
 
 
@@ -91,12 +94,12 @@ SELF_HARM = _rule(
     r"(?:end|ending|take|taking) (?:my|his|her|their)(?: own)? life",
     r"(?:want|wants|wanted|going) to die",
     r"(?:don't|dont|do not|doesn't|does not) want to (?:live|be alive)",
-    r"khud ?kh?ushi\w*", r"kill my ?self", r"aa?tma ?hatya",
+    r"khud ?kh?ushi\w*", r"kill my ?self", r"hang(?:ing)? my ?self", r"pha?a?n?si laga\w*", r"aa?tma ?hatya",
     r"marna (?:chaht\w+|hai)", r"mar jaa?na (?:chaht\w+|hai)", r"mar jaa?(?:un|u|unga|ungi)",
     r"(?:jeena|jina|zinda rehna) " + NAHI + r" (?:chaht\w+|hai)", NAHI + r" (?:jeena|jina)",
     r"apni jaan (?:le|de|lena|dena)\w*", r"jaan de (?:dunga|dungi|doonga|doongi)",
     r"(?:khud|apne aap) ko (?:khatam|khatm|nuksan|nuksaan|chot|maar)\w*",
-    r"आत्महत्या", r"खुदकुशी",
+    r"आत्महत्या", r"खुदकुशी", r"फांसी लगा\S*",
     r"मरना (?:चाहत\S+|है)", r"मर जाना (?:चाहत\S+|है)", r"मर जाऊं(?:गा|गी)?",
     r"(?:जीना|जिंदा रहना) नहीं (?:चाहत\S+|है)", r"नहीं जीना",
     r"अपनी जान (?:ले|दे|लेना|देना)\S*", r"जान (?:दे दूंगा|दे दूंगी|देना चाहत\S+)",
@@ -135,7 +138,7 @@ GAP_YES = r"(?:(?!\bnah|\bnhi|\bnai|नहीं)[^.!?।]){0,30}?"
 NOT_BREATHING = _rule(
     NOT_EN + r" (?:\w+ ){0,3}(?:breathing|breathe|breath)", r"unable to breathe?",
     r"(?:trouble|difficulty|struggling|problem)" + GAP + r"breath\w*", r"breathing (?:problem|difficulty|trouble)\w*",
-    r"short(?:ness)? of breath", r"breathless\w*", r"gasping", r"choking", r"no pulse",
+    r"short(?:ness)? of breath", r"breathless\w*", r"gasping",
     r"(?:saans|sans)" + GAP + r"(?:" + NAHI + r"|ruk|band|atak|phool|phul|ukhad|" + TROUBLE + r")\w*",
     # "saas" can also mean mother-in-law, so it needs a breathing verb.
     r"(?:saas|sas) (?:" + NAHI + r" (?:le|aa|chal)\w*|lene (?:mein|me|main) " + TROUBLE + r")",
@@ -195,6 +198,60 @@ FIRE = _rule(
     r"आग", r"(?:घर|मकान|दुकान|गाड़ी|रसोई|कमरा|कपड़े)" + GAP + r"जल र\S+", r"धुआं", r"धुएं",
 )
 
+# These always use the medical emergency reply, unless there is also a weapon.
+PILLS = r"(?:pills?|tablets?|medicines?|capsules?|goli\w*|dawa\w*|dawai\w*)"
+GOLI = r"(?:गोलि\S*|गोली|दवा\S*|टैबलेट)"
+CHEMICAL = r"(?:phenyl|phenol|bleach|acid|harpic|kerosene|pesticide|insecticide|detergent|petrol|keetnashak)"
+WIRE = r"(?:wire|switch|plug|socket|current|fridge|cable|machine)"
+POISONING = _rule(
+    r"poison\w*", r"(?:drank|drunk|swallow\w*|ate) (?:\w+ )?" + CHEMICAL, CHEMICAL + GAP + r"(?:pi|pee|kha) l\w+",
+    r"(?:zeher|zahar|zehar|jahar|jeher|zehr|zahr)\w*", r"chuhe" + GAP + r"dawa\w*",
+    r"जहर\S*", r"(?:फिनाइल|फिनायल|कीटनाशक|केरोसिन|हार्पिक)", r"चूहे" + GAP + r"दवा\S*",
+)
+OVERDOSE = _rule(
+    r"over ?dos\w*", r"too many (?:\w+ )?" + PILLS, MANY + r" (?:saar\w+ |sari )?" + PILLS,
+    r"(?:neend|nind) ki " + PILLS + GAP + r"kha\w*", PILLS + r" " + MANY,
+    r"ओवर ?डोज", r"(?:बहुत|ज्यादा|काफी) (?:सारी |सी )?" + GOLI, GOLI + r" (?:बहुत|ज्यादा)", r"नींद की " + GOLI + GAP + r"खा\S*",
+)
+DROWNING = _rule(
+    r"drown\w*",
+    r"(?:nadi|river|pani|paani|talab|taalab|pool|kue?n|kuan|samundar|jheel|nehar|bachch?a|ladka|ladki|dost|bhai)" + GAP + r"(?:doob|dub)\w*",
+    r"(?:नदी|पानी|तालाब|पूल|कुएं|कुआं|समुद्र|झील|नहर|बच्चा|बच्ची|लड़का|लड़की|दोस्त|भाई)" + GAP + r"डूब\S*",
+    r"(?:doob|dub) rah[aie]", r"डूब रह\S+",
+)
+STRANGLING = _rule(
+    r"strang\w*", r"chok(?:e|es|ed|ing) (?:me|her|him|them)",
+    r"(?:grabb?\w*|squeez\w*|press\w*|hands? (?:on|around))" + GAP + r"(?:neck|throat)",
+    r"gal[ae]" + GAP + r"(?:daba|ghon?t)\w*", r"गल[ाे]" + GAP + r"(?:दबा|घोंट|घोट)\S*",
+)
+CHOKING = _rule(
+    r"chok(?:e|es|ed|ing)", r"stuck in" + GAP + r"throat", r"throat" + GAP + r"(?:stuck|blocked)",
+    r"gale (?:mein|me|main)" + GAP + r"(?:atak|phan?s|fan?s)\w*", r"गले में" + GAP + r"(?:अटक|फंस)\S*",
+)
+ELECTRIC_SHOCK = _rule(
+    r"electr\w+ shock", r"electrocut\w*", r"shock from" + GAP + WIRE, WIRE + r" shock", r"live wire",
+    r"(?:current|karant|karent|bijli)(?: ka| ke)?(?: \w+)? (?:lag\w*|maa?r\w*)", r"bijli k[ae] (?:jhatka|jhatke|current)",
+    r"करंट" + GAP + r"(?:लग|मार)\S*", r"बिजली क[ाे] (?:झटक\S+|करंट)", r"बिजली लग\S*",
+)
+STROKE = _rule(
+    r"(?:brain |heat ?)?stroke", r"brain ha?emorrhage", r"face" + GAP + r"droop\w*", r"slurr\w+", r"paraly[sz]\w+",
+    r"la[kq]wa\w*", r"(?:muh|munh|mooh) tedh\w*", r"लकवा", r"स्ट्रोक", r"मुंह टेढ़\S*",
+)
+SNAKEBITE = _rule(
+    r"snake ?bit\w*", r"bitten by (?:\w+ ){0,3}snake", r"snake" + GAP + r"(?:bit|bitten|bites)",
+    r"(?:saa?n?m?p) ne" + GAP + r"(?:kaa?t|das)\w*", r"सांप" + GAP + r"(?:काट|डस|डंस)\S*", r"सर्पदंश",
+)
+SEIZURE = _rule(
+    r"seizure\w*", r"epilep\w*", r"convuls\w*", r"(?:having|has|had|got|getting) (?:a )?fits?",
+    r"mirgi\w*", r"daur[ae] (?:pad|aa)\w*", r"मिर्गी", r"दौर[ाे] (?:पड़|आ)\S*",
+)
+NO_HEARTBEAT = _rule(
+    r"no (?:heart ?beat|pulse)", r"heart(?: ?beat)?(?: has| is)? (?:stopped|not beating)",
+    r"(?:can't|cannot|cant|couldn't|not) (?:find|feel|hear)" + GAP + r"(?:pulse|heart ?beat)",
+    r"(?:dhadkan|nabz|nabj|pulse)" + GAP + r"(?:" + NAHI + r"|band|ruk)\w*", r"dil (?:band|ruk)\w*",
+    r"(?:धड़कन|नब्ज|पल्स)" + GAP + r"(?:नहीं|बंद|रुक)\S*", r"दिल (?:बंद|रुक)\S*",
+)
+
 DANGER_RULES: dict[DangerSign, re.Pattern[str]] = {
     "self_harm": SELF_HARM,
     "weapon": WEAPON,
@@ -204,6 +261,16 @@ DANGER_RULES: dict[DangerSign, re.Pattern[str]] = {
     "chest_pain": CHEST_PAIN,
     "fire": FIRE,
     "death": DEATH,
+    "poisoning": POISONING,
+    "overdose": OVERDOSE,
+    "drowning": DROWNING,
+    "strangling": STRANGLING,
+    "choking": CHOKING,
+    "electric_shock": ELECTRIC_SHOCK,
+    "stroke": STROKE,
+    "snakebite": SNAKEBITE,
+    "seizure": SEIZURE,
+    "no_heartbeat": NO_HEARTBEAT,
 }
 # The incident to use when the message does not say more. The first sign found wins.
 SIGN_INCIDENT: dict[DangerSign, IncidentType] = {
@@ -215,6 +282,10 @@ SIGN_INCIDENT: dict[DangerSign, IncidentType] = {
     "fire": "unknown",
     "death": "medical_emergency",
 }
+MEDICAL_SIGNS: frozenset[DangerSign] = frozenset({
+    "poisoning", "overdose", "drowning", "strangling", "choking", "electric_shock", "stroke",
+    "snakebite", "seizure", "no_heartbeat",
+})
 
 VEHICLE = r"(?:car|bike|truck|bus|scooter|scooty|auto|lorry|vehicle|motorcycle|cycle|train|gaadi|gadi|tractor)"
 ROAD = _rule(
@@ -396,7 +467,9 @@ def critical_answer(
     incident = incident_by_keywords(message)
     if incident == "unknown":
         incident = ai_incident
-    if incident in ("cyber_fraud", "unknown", "medical_emergency"):
+    if MEDICAL_SIGNS.intersection(signs) and "weapon" not in signs:
+        incident = "medical_emergency"
+    elif incident in ("cyber_fraud", "unknown", "medical_emergency"):
         incident = next(SIGN_INCIDENT[sign] for sign in SIGN_INCIDENT if sign in signs)
     fixed = REPLIES[incident][language]
     steps = list(fixed.steps)
@@ -421,6 +494,23 @@ def danger_answer(message: str) -> ChatResult | None:
     return critical_answer(message, signs) if signs else None
 
 
+# ---------- Locked steps ----------
+
+# A number or a safety condition in the approved English text locks a step in all three languages.
+LOCK = re.compile(
+    r"\d|\bonly\b|\bas soon as\b|\bunless\b|\buntil\b|\bnot\b|n't\b|\bnever\b|\baway from\b|(?<!check )\bif\b"
+)
+
+
+def is_locked(english_step: str) -> bool:
+    return LOCK.search(normalise(english_step)) is not None
+
+
+def open_steps(incident: IncidentType) -> list[int]:
+    """Positions of the steps the writer may reword. All others are shown exactly as approved."""
+    return [i for i, step in enumerate(REPLIES[incident]["english"].steps) if not is_locked(step)]
+
+
 # ---------- Layer 2, code part ----------
 
 ALLOWED_NUMBERS = {contact.number for contact in ALL_CONTACTS}
@@ -441,8 +531,8 @@ def draft_passes_code_checks(approved: Reply, draft: Draft, language: Language) 
         if detect_language(written) != language:
             return False
         numbers = _numbers(written)
-        # No outside number, and no helpline dropped from its step.
-        if not numbers <= ALLOWED_NUMBERS or not _numbers(original) <= numbers:
+        # Exactly the helplines of the approved step: none added, none dropped.
+        if not numbers <= ALLOWED_NUMBERS or numbers != _numbers(original):
             return False
     return True
 
@@ -465,16 +555,27 @@ async def answer(message: str, ai: AI | None) -> ChatResult:
             return critical_answer(message, facts.danger_signs, facts.incident_type)
         incident = choose_incident(message, facts.incident_type)
         approved = REPLIES[incident][language]
-        draft = await ai.write(approved, facts, language)
-        if not draft_passes_code_checks(approved, draft, language):
+        steps = list(approved.steps)
+        positions = open_steps(incident)
+        if not positions:
+            # Every step is locked, so there is nothing to write or check.
+            return _result(
+                incident, language, _urgency(incident), approved.text, steps, approved.question
+            )
+        # The AI only gets the steps it may reword.
+        rewordable = replace(approved, steps=tuple(steps[i] for i in positions))
+        draft = await ai.write(rewordable, facts, language)
+        if not draft_passes_code_checks(rewordable, draft, language):
             return fixed_answer(message)
-        if await ai.is_safe(approved, draft, facts, language) is not True:
+        if await ai.is_safe(rewordable, draft, facts, language) is not True:
             return fixed_answer(message)
+        for position, written in zip(positions, draft.steps):
+            steps[position] = written.strip()
     except Exception:
         # Any AI problem means fixed steps. The error may hold user text, so it is not logged.
         return fixed_answer(message)
 
     return _result(
         incident, language, _urgency(incident), approved.text,
-        [step.strip() for step in draft.steps], approved.question, checked_by="two_layers",
+        steps, approved.question, checked_by="two_layers",
     )

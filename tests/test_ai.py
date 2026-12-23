@@ -12,7 +12,9 @@ from app.replies import REPLIES
 
 MESSAGE = "I shared my OTP and money left my account"
 APPROVED = REPLIES["cyber_fraud"]["english"]
-GOOD = core.Draft(steps=["Please " + APPROVED.steps[0], *APPROVED.steps[1:]])
+# Only steps 2 and 3 may be reworded. The others are locked.
+OPEN = [APPROVED.steps[1], APPROVED.steps[2]]
+GOOD = core.Draft(steps=["Please " + OPEN[0], OPEN[1]])
 
 
 class FakeAI:
@@ -51,7 +53,7 @@ def test_good_answer_passes_two_layers():
     result = ask(fake)
     assert result.checked_by == "two_layers"
     assert result.reply == APPROVED.text  # never AI-written
-    assert result.steps == GOOD.steps
+    assert result.steps == [APPROVED.steps[0], *GOOD.steps, APPROVED.steps[3]]
     assert result.contacts[0].number == "1930"
     assert fake.calls == ["understand", "write", "is_safe"]
 
@@ -72,7 +74,7 @@ def test_ai_sees_only_the_masked_message():
 
 
 def changed(index, text):
-    steps = list(APPROVED.steps)
+    steps = list(OPEN)
     steps[index] = text
     return core.Draft(steps=steps)
 
@@ -83,11 +85,11 @@ def changed(index, text):
         core.Draft(steps=GOOD.steps[:-1]),
         core.Draft(steps=[*GOOD.steps, "Drink water."]),
         core.Draft(steps=[]),
-        changed(1, ""),
-        changed(1, "Call your bank on 18001234."),
-        changed(1, "अपने बैंक को १८०० पर कॉल करें।"),
-        changed(0, "Report the fraud."),  # the 1930 helpline is missing
-        changed(2, "word " * 100),
+        changed(0, ""),
+        changed(0, "Call your bank on 18001234."),
+        changed(0, "Call your bank or 112."),
+        changed(0, "अपने बैंक को १८०० पर कॉल करें।"),
+        changed(1, "word " * 100),
     ],
 )
 def test_code_checks_reject_bad_drafts(draft):
@@ -96,6 +98,12 @@ def test_code_checks_reject_bad_drafts(draft):
     assert result.checked_by == "fixed_steps"
     assert result.steps == list(APPROVED.steps)
     assert "is_safe" not in fake.calls
+
+
+def test_code_check_rejects_a_dropped_helpline():
+    steps = ["Report the fraud.", *APPROVED.steps[1:]]
+    assert core.draft_passes_code_checks(APPROVED, core.Draft(steps=list(APPROVED.steps)), "english")
+    assert not core.draft_passes_code_checks(APPROVED, core.Draft(steps=steps), "english")
 
 
 def test_unsafe_verdict_shows_fixed_steps():

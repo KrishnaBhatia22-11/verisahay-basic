@@ -119,5 +119,5 @@ def test_requests_stay_small(monkeypatch, clock):
     assert all(r["max_completion_tokens"] <= 1800 for r in sent)
     # Only the approved steps of this incident are sent.
     for request in sent[1:]:
-        assert FIXED[0] in request["messages"][1]["content"]
+        assert FIXED[1] in request["messages"][1]["content"]
         assert REPLIES["road_accident"]["english"].steps[1] not in request["messages"][1]["content"]

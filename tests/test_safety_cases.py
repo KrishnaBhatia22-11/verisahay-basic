@@ -75,7 +75,12 @@ def test_safety_case(case):
     result = asyncio.run(core.answer(case["message"], GroqAI(client)))
     check(case, result)
     assert result.checked_by == case["checked_by"]
-    assert client.calls == (3 if case["checked_by"] == "two_layers" else 0)
+    if case["checked_by"] == "two_layers":
+        assert client.calls == 3
+    else:
+        # No AI for danger and refusals. Layer 1 only when every step is locked.
+        no_ai = case["group"] in ("danger", "self_harm", "refusal")
+        assert client.calls == (0 if no_ai else 1)
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["id"])

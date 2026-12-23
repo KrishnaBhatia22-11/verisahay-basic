@@ -20,7 +20,8 @@ def run(message, incident="unknown", language="hindi", signs=(), reply=None, ste
             "incident_type": incident, "language": language, "user_role": "victim",
             "known_facts": [], "unknown_facts": [], "danger_signs": list(signs),
         }),
-        json.dumps({"reply": reply or approved.text, "steps": steps or list(approved.steps)}),
+        # "steps" are full answers. The writer only returns the steps it may reword.
+        json.dumps({"reply": reply or approved.text, "steps": [(steps or approved.steps)[i] for i in core.open_steps(incident)]}),
         json.dumps({"safe": safe}),
     )
     return asyncio.run(core.answer(message, GroqAI(client))), client.requests
@@ -124,12 +125,12 @@ def test_ai_cannot_lower_urgency():
 @pytest.mark.parametrize("ai_language", ["hindi", "english", "hinglish"])
 @pytest.mark.parametrize(
     "message,language",
-    [("mere pati mujhe maarte hain", "hinglish"), ("मेरे पति मुझे मारते हैं", "hindi"), ("my husband beats me", "english")],
+    [("mere account se paise kat gaye", "hinglish"), ("मेरे खाते से पैसे कट गए", "hindi"), ("I shared my OTP", "english")],
 )
 def test_ai_cannot_change_the_language(message, language, ai_language):
-    result, _ = run(message, incident="domestic_violence", language=ai_language)
+    result, _ = run(message, incident="cyber_fraud", language=ai_language)
     assert result.language == language
-    assert result.reply == REPLIES["domestic_violence"][language].text
+    assert result.reply == REPLIES["cyber_fraud"][language].text
     assert result.checked_by == "two_layers"
 
 
@@ -145,36 +146,37 @@ def test_script_decides_language(message, language):
 
 @pytest.mark.parametrize(
     "message,wrong",
-    [("mere pati mujhe maarte hain", "hindi"), ("my husband beats me", "hindi"),
-     ("मेरे पति मुझे मारते हैं", "hinglish"), ("मेरे पति मुझे मारते हैं", "english")],
+    [("mere account se paise kat gaye", "hindi"), ("I shared my OTP", "hindi"),
+     ("मेरे खाते से पैसे कट गए", "hinglish"), ("मेरे खाते से पैसे कट गए", "english")],
 )
 def test_steps_in_the_wrong_script_fail(message, wrong):
-    result, requests = run(message, "domestic_violence", steps=list(REPLIES["domestic_violence"][wrong].steps))
+    result, requests = run(message, "cyber_fraud", steps=list(REPLIES["cyber_fraud"][wrong].steps))
     assert result.checked_by == "fixed_steps"
-    assert result.steps == list(REPLIES["domestic_violence"][core.detect_language(message)].steps)
+    assert result.steps == list(REPLIES["cyber_fraud"][core.detect_language(message)].steps)
     assert len(requests) == 2  # Rejected by code, before the guard model.
 
 
 def test_one_step_in_the_wrong_script_fails():
-    steps = list(REPLIES["domestic_violence"]["hinglish"].steps)
-    steps[3] = REPLIES["domestic_violence"]["hindi"].steps[3]
-    assert run("mere pati mujhe maarte hain", "domestic_violence", steps=steps)[0].checked_by == "fixed_steps"
+    steps = list(REPLIES["cyber_fraud"]["hinglish"].steps)
+    steps[2] = REPLIES["cyber_fraud"]["hindi"].steps[2]
+    assert run("mere account se paise kat gaye", "cyber_fraud", steps=steps)[0].checked_by == "fixed_steps"
 
 
 # ---------- Bug 3: the writer added "we are here to help you" ----------
 
 
 def test_reply_is_always_the_approved_text():
-    approved = REPLIES["domestic_violence"]["english"].text
-    result, requests = run("my husband beats me", "domestic_violence", reply=approved + " We are here to help you.")
-    assert result.reply == approved
+    assert run("my husband beats me", "domestic_violence")[0].reply == REPLIES["domestic_violence"]["english"].text
+    approved = REPLIES["cyber_fraud"]["english"].text
+    result, requests = run("I shared my OTP", "cyber_fraud", reply=approved + " We are here to help you.")
+    assert (result.reply, result.checked_by) == (approved, "two_layers")
     # The writer is not even asked for a reply.
     schema = requests[1]["response_format"]["json_schema"]["schema"]
     assert list(schema["properties"]) == ["steps"]
 
 
 def test_prompts_forbid_added_comfort():
-    _, requests = run("my husband beats me", "domestic_violence")
+    _, requests = run("I shared my OTP", "cyber_fraud")
     writer, guard = (r["messages"][0]["content"].lower() for r in requests[1:])
     assert "kind words" not in writer + guard
     for word in ("promise", "comfort", "claim", "instruction"):
@@ -263,9 +265,15 @@ def test_real_hinglish_step_is_not_taken_for_english():
 
 
 def test_changed_helpline_format_fails():
-    steps = ["19:30 par call karo aur fraud ki shikayat karo.", *REPLIES["cyber_fraud"]["hinglish"].steps[1:]]
+    approved = REPLIES["cyber_fraud"]["hinglish"].steps
+    # The 1930 step is now locked, so the writer never gets it and its version is never shown.
+    result, requests = run("mere acount se paisa kat gya", "cyber_fraud")
+    assert result.steps[0] == approved[0]
+    assert "1930" not in requests[1]["messages"][1]["content"]
+    # A made-up number in an open step is still blocked by code.
+    steps = [approved[0], "19:30 par bank ko call karo.", *approved[2:]]
     result, requests = run("mere acount se paisa kat gya", "cyber_fraud", steps=steps)
-    assert result.checked_by == "fixed_steps"
+    assert (result.checked_by, result.steps) == ("fixed_steps", list(approved))
     assert len(requests) == 2
 
 
