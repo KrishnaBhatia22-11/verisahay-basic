@@ -271,7 +271,7 @@ def test_changed_helpline_format_fails():
     assert result.steps[0] == approved[0]
     assert "1930" not in requests[1]["messages"][1]["content"]
     # A made-up number in an open step is still blocked by code.
-    steps = [approved[0], "19:30 par bank ko call karo.", *approved[2:]]
+    steps = [*approved[:2], "19:30 ka screenshot save karo.", approved[3]]
     result, requests = run("mere acount se paisa kat gya", "cyber_fraud", steps=steps)
     assert (result.checked_by, result.steps) == ("fixed_steps", list(approved))
     assert len(requests) == 2

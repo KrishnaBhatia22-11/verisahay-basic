@@ -652,7 +652,7 @@ def rule_answer(message: str, language: Language | None = None) -> ChatResult | 
 
 # A number or a safety condition in the approved English text locks a step in all three languages.
 LOCK = re.compile(
-    r"\d|\bonly\b|\bas soon as\b|\bunless\b|\buntil\b|\bnot\b|n't\b|\bnever\b|\baway from\b|(?<!check )\bif\b"
+    r"\d|\bnumber\b|\bonly\b|\bas soon as\b|\bunless\b|\buntil\b|\bnot\b|n't\b|\bnever\b|\baway from\b|(?<!check )\bif\b"
 )
 
 

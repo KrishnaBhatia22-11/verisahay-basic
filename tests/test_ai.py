@@ -12,9 +12,9 @@ from app.replies import REPLIES
 
 MESSAGE = "I shared my OTP and money left my account"
 APPROVED = REPLIES["cyber_fraud"]["english"]
-# Only steps 2 and 3 may be reworded. The others are locked.
-OPEN = [APPROVED.steps[1], APPROVED.steps[2]]
-GOOD = core.Draft(steps=["Please " + OPEN[0], OPEN[1]])
+# Only step 3 may be reworded. The others are locked.
+OPEN = [APPROVED.steps[2]]
+GOOD = core.Draft(steps=["Please " + OPEN[0]])
 
 
 class FakeAI:
@@ -53,7 +53,7 @@ def test_good_answer_passes_two_layers():
     result = ask(fake)
     assert result.checked_by == "two_layers"
     assert result.reply == APPROVED.text  # never AI-written
-    assert result.steps == [APPROVED.steps[0], *GOOD.steps, APPROVED.steps[3]]
+    assert result.steps == [*APPROVED.steps[:2], *GOOD.steps, APPROVED.steps[3]]
     assert result.contacts[0].number == "1930"
     assert fake.calls == ["understand", "write", "is_safe"]
 
@@ -89,7 +89,7 @@ def changed(index, text):
         changed(0, "Call your bank on 18001234."),
         changed(0, "Call your bank or 112."),
         changed(0, "अपने बैंक को १८०० पर कॉल करें।"),
-        changed(1, "word " * 100),
+        changed(0, "word " * 100),
     ],
 )
 def test_code_checks_reject_bad_drafts(draft):

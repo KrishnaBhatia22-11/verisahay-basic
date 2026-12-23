@@ -16,7 +16,7 @@ OPEN = {
     "medical_emergency": [1],
     "violence": [],
     "domestic_violence": [],  # "Stay away from the kitchen and weapons" is a warning like "do not".
-    "cyber_fraud": [1, 2],
+    "cyber_fraud": [2],  # "The number on your card" protects people from fake bank numbers.
     "unknown": [],
 }
 MESSAGES = {
@@ -44,7 +44,7 @@ def test_every_step_with_a_number_is_locked():
 
 @pytest.mark.parametrize("text", [
     "Move them only if there is fire.", "Call as soon as it is safe.", "Wait unless told.", "Do not run.",
-    "Don't pay.", "Never share a PIN.", "Call 181.", "If you can, leave.", "Stay away from the road.", "Wait until help is there.",
+    "Don't pay.", "Never share a PIN.", "Call 181.", "Call the bank on the number on your card.", "If you can, leave.", "Stay away from the road.", "Wait until help is there.",
 ])
 def test_numbers_and_safety_conditions_lock_a_step(text):
     assert core.is_locked(text)
