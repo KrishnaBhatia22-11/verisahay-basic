@@ -6,6 +6,12 @@ Click Bob, describe an emergency in English, Hindi or Hinglish, and he gives saf
 > **Test version.** No doctor, lawyer or language expert has reviewed the steps, and nobody has
 > test-called the helpline numbers. Bob does not call anyone. In a real emergency, call **112**.
 
+| Web page | Normal answer | Critical answer | On the laptop |
+| --- | --- | --- | --- |
+| ![Web page with comic pictures](docs/images/page.png) | ![Hindi cyber fraud steps](docs/images/phone-chat.png) | ![Plain critical answer](docs/images/phone-critical.png) | ![Bob's chat window](docs/images/desktop-chat.png) |
+
+To see it quickly, follow the [3-minute demo](docs/DEMO_SCRIPT.md).
+
 ## The problem
 
 In an emergency, people panic. They may not know what to do first or which number to call.
@@ -17,13 +23,16 @@ The most serious cases never go to the AI.
 
 - Covers road accidents, medical emergencies, violence, domestic violence and cyber fraud.
 - Understands English, Hindi and Hinglish.
-- Danger rules in code (not breathing, unconscious, any active bleeding, chest pain, weapon, death, fire,
-  self-harm, poisoning, overdose, drowning, strangling, choking, electric shock, stroke, snakebite, seizure and
-  no heartbeat) show fixed steps at once, with 112 first and no AI. If the AI finds a danger sign the rules
+- Danger rules in code (not breathing, unconscious, active bleeding, chest pain, weapon, death, fire,
+  self-harm, poisoning, overdose, drowning, strangling, choking, electric shock, stroke, snakebite, seizure,
+  no heartbeat, gas leak, childbirth and severe allergy) show fixed steps at once, with 112 first and no AI. If the AI finds a danger sign the rules
   missed, Bob also switches to these steps. The AI can raise the urgency but never lower it.
+- Honest answers: a clearly small cut gets its own steps, small talk gets one friendly line, and if no approved guide
+  fits, Bob says so instead of forcing the wrong one.
 - Code decides the language. The main reply is always approved text; AI may only reword steps without a number
   or a safety condition. All other steps are locked in code and shown exactly as approved.
-- Also has a web page and a protected public mode for a server.
+- A comic-style web page with five tappable pictures, and a protected public mode for a server.
+- Other apps can connect by API or by MCP (for AI agents).
 - Refuses to help with hiding evidence or escaping the police.
 - Hides phone, Aadhaar, PAN, card, email and UPI details before any AI call.
 - Two AI layers: one understands the message, the other checks the answer.
@@ -36,11 +45,12 @@ The most serious cases never go to the AI.
 ```mermaid
 flowchart TD
     A[User message] --> B{Danger rules in code}
-    B -->|Critical, self-harm or refusal| C[Fixed reply, not AI-written]
+    B -->|Critical, self-harm, refusal or small cut| C[Fixed reply, not AI-written]
     B -->|Not critical| D[Privacy mask]
     D --> E{Layer 1: gpt-oss-120b finds incident, danger signs and facts}
     E -->|Danger sign| C
-    E -->|No danger sign| K{Any step that may be reworded?}
+    E -->|Small talk or no guide fits| L[Honest fixed reply]
+    E -->|A guide fits| K{Any step that may be reworded?}
     K -->|No| J
     K -->|Yes| F[Writer: gpt-oss-120b rewords only those steps]
     F --> G{Layer 2a: code checks numbers, steps and language}
@@ -62,11 +72,18 @@ flowchart TD
 | `app/ai.py` | Groq calls |
 | `app/main.py` | API and web page |
 | `app/public.py` | Public mode: key, demo code, cookie and limits |
-| `app/web/` | The web page |
+| `app/mcp_server.py` | MCP connector for AI agents |
+| `app/web/` | The web page, drawings and fonts |
+| `scripts/draw_art.py` | Draws all the pictures |
 | `bob.py` | Bob and the chat window |
 | `run.py` | Starts the API and Bob, and stops the API on exit |
 
-Built with FastAPI, Groq and PySide6 (Qt).
+**The two layers.** Layer 1 reads the masked message and returns only fixed fields, such as the incident type and
+danger signs. The writer may then reword the few open steps. Layer 2 checks that text twice: first code (numbers, number
+of steps, language, invented people), then a different AI model. If either says no, the approved steps are shown.
+
+Built with FastAPI, Groq, the MCP Python SDK and PySide6 (Qt). The fonts Bangers and Baloo 2 are stored in
+`app/web/fonts` with their SIL Open Font Licences. All drawings are original.
 
 ## How to run
 
@@ -84,8 +101,6 @@ Right-click him and choose **Quit** to stop.
 
 ## Web page and public mode
 
-![The VeriSahay web page](docs/images/page.png)
-
 With `PUBLIC_MODE=1` the server needs an `X-API-Key` header, or the demo code on the web page. It refuses to start
 if a secret is missing or short.
 
@@ -100,8 +115,16 @@ if a secret is missing or short.
 - 5 wrong codes in 15 minutes from one address, and 50 from everyone together.
 - The access log is off. The page saves nothing except one secure cookie that JavaScript cannot read.
 
-`render.yaml` is ready for Render's free plan, but **nothing is deployed yet**. To connect another app, see
-[docs/CONNECT.md](docs/CONNECT.md).
+`render.yaml` is ready for Render's free plan, but **nothing is deployed yet**.
+
+## How the central project connects
+
+Both ways use the same `X-API-Key`, limits and answers. Working examples are in [docs/CONNECT.md](docs/CONNECT.md).
+
+| Way | Address | Use it when |
+| --- | --- | --- |
+| API | `POST /v1/chat` | Your code decides when to ask Bob |
+| MCP | `/mcp`, tools `incident_get_guidance` and `incident_find_contacts` | An AI agent decides |
 
 ## Example messages
 
@@ -117,11 +140,17 @@ if a secret is missing or short.
 
 Run the tests with `.\.venv\Scripts\python.exe -m pytest`.
 
-- **556 of 556 tests passed** on 23 December 2026 (Windows 11, Python 3.12). They use a fake AI and no internet.
+- **716 of 716 tests passed** on 23 December 2026 (Windows 11, Python 3.12). They use a fake AI and no internet.
 - **36 of 36 safety cases passed** with the fake AI, including 6 attacks.
+- **40 unseen messages, rules only:** the honest first score was **32 right, 1 too careful, 0 wrong guide and 7 unsafe**.
+  After fixing them: 40 right. That second score is not a fair test of new messages. See
+  [docs/UNSEEN_TEST.md](docs/UNSEEN_TEST.md).
+- **MCP:** the SDK's real client listed and called both tools. A missing or wrong key was refused.
+- **Last live messages: 6 sent.** 4 of the 5 that reached the writer showed the two-layer answer. In one, the AI
+  invented a friend. Code now blocks that.
 - **First live check: 3 of 8 cases passed** with the real Groq models. Four of the others hit the free rate limit.
 - **Second live check of the 5 failed cases: 1 of 5 passed.** The other 4 showed the correct fixed steps instead of
-  the two-layer answer. Two were blocked correctly and two wrongly. The wrong block is fixed, but not checked live.
+  the two-layer answer. Two were blocked correctly and two wrongly. The wrong block is fixed.
 - **Public server: 2 of 2 live messages passed**, and the web page passed all checks at three screen sizes in Edge.
 - Full tables: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 - With a server that never replied, Bob showed fixed steps after 8.1 seconds. With no connection, after 2.2 seconds.
@@ -131,6 +160,9 @@ Run the tests with `.\.venv\Scripts\python.exe -m pytest`.
 - Only a few live AI answers have been tested. See the test results for what is not proven.
 - Groq's free plan is small (about 50 messages a day). When the limit is reached, Bob shows the fixed steps.
 - The AI writer sometimes changes a meaning or a number. The checks block this, so Bob often shows the fixed steps.
+- The first unseen score shows that new kinds of danger can be missed by the rules. Then only the AI can catch them,
+  and without internet nothing does.
+- For many everyday problems (lost child, stolen phone, stalking) Bob has no approved guide and says so.
 - Danger rules match words, so they can miss unusual spellings or treat a safe message as critical
   (for example, an old death). They lean towards showing 112.
 - The privacy mask finds number and ID patterns. It does not hide names or addresses.

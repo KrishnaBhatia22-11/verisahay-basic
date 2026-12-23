@@ -18,6 +18,7 @@ Use the **API** if your code decides when to ask VeriSahay. Use **MCP** if an AI
 ## Connect by API
 
 `message` is the only field you need: text of 1 to 2000 characters in English, Hindi or Hinglish.
+You may add `hint` with an `incident_type` value, if the user already picked a topic. The danger rules and the words always win over it.
 Each message is handled alone, so send all the facts together.
 
 ```http
