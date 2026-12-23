@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="robots" content="noindex">
   <title>VeriSahay</title>
   <link rel="icon" href="/static/art/bob-happy.svg" type="image/svg+xml">
@@ -91,15 +91,17 @@
   </button>
 
   <section id="chat" role="dialog" aria-label="Chat with Bob" hidden>
+    <div class="top">
     <header>
       <img id="face" src="/static/art/bob-listening.svg" alt="" width="52" height="52">
       <div class="who">
-        <h2>Bob</h2>
+        <h2 id="chat-name" tabindex="-1">Bob</h2>
         <p class="first-112">In a real emergency, call 112 first. Bob can't call for you.</p>
       </div>
       <button id="hide" type="button">Hide</button>
     </header>
     <a class="call-bar" href="tel:112">Emergency: call 112</a>
+    </div>
     <div id="messages" role="log" aria-live="polite" tabindex="0" aria-label="Messages"></div>
     <p id="checking" role="status" hidden><img src="/static/art/bob-checking.svg" alt="" width="64" height="64">Bob is checking...</p>
 

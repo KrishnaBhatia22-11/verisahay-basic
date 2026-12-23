@@ -29,8 +29,13 @@ const codeForm = $("code-form"), chatForm = $("chat-form");
 let current = null; // The running request. Hide cancels it.
 let hint = null; // The picture that was tapped.
 let opener = bob; // Gets the focus back when the chat closes.
+let place = null; // Where the page was when the chat opened.
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+// Focus in a text box opens the keyboard of a touch screen, so there the chat never does it by itself.
+const touch = matchMedia("(pointer: coarse)");
+// The same rule as in style.css: here the chat fills the screen.
+const full = matchMedia("(max-width: 560px), (max-height: 500px) and (pointer: coarse)");
 const mayMove = () => !reduced.matches && !document.body.classList.contains("still");
 
 // Plays a short CSS animation again.
@@ -114,11 +119,81 @@ function showExamples() {
   }
 }
 
+// Focus on the name also closes the keyboard.
+const focusName = () => $("chat-name").focus({ preventScroll: true });
+
+// ---------- Keyboard of a phone ----------
+
+// An iPhone keyboard covers the page and does not make it smaller. The chat follows the part that can be seen.
+const view = window.visualViewport;
+function fitChat() {
+  const zoomed = view.scale > 1.01; // Zoomed in with two fingers: leave the chat as it is.
+  const keyboard = innerHeight - view.height > 100;
+  const set = (name, value) => (value ? chat.style.setProperty(name, value) : chat.style.removeProperty(name));
+  set("--view-height", !zoomed && `${view.height}px`);
+  set("--view-top", !zoomed && `${view.offsetTop}px`);
+  set("--safe-bottom", !zoomed && keyboard && "0px"); // The home bar is behind the keyboard.
+}
+function followView(on) {
+  if (!view) return; // style.css then uses 100dvh.
+  const change = on ? "addEventListener" : "removeEventListener";
+  view[change]("resize", fitChat);
+  view[change]("scroll", fitChat);
+  if (on) fitChat();
+  else for (const name of ["--view-height", "--view-top", "--safe-bottom"]) chat.style.removeProperty(name);
+}
+
+// When the keyboard takes space, the last message stays in view.
+let space = 0;
+new ResizeObserver(() => {
+  const before = space;
+  space = messages.clientHeight;
+  const last = [...messages.querySelectorAll(".bubble")].pop();
+  if (!last || !full.matches || space >= before) return;
+  const start = last.offsetTop - 12, end = last.offsetTop + last.offsetHeight + 12 - space;
+  messages.scrollTop = Math.min(Math.max(messages.scrollTop, Math.min(start, end)), Math.max(start, end));
+}).observe(messages);
+
+// ---------- Back button of a phone ----------
+
+// The open chat is one step in the history. It holds no text and does not change the address.
+let hasStep = false;
+let leaving = false; // True until the browser has gone back.
+function addBackStep() {
+  if (hasStep || leaving || !(touch.matches || full.matches)) return;
+  history.pushState({ chat: true }, "");
+  hasStep = true;
+}
+function removeBackStep() {
+  if (!hasStep) return;
+  hasStep = false;
+  leaving = true;
+  history.back();
+}
+window.addEventListener("popstate", (event) => {
+  if (leaving) {
+    leaving = false;
+    if (!chat.hidden) addBackStep(); // Opened again very quickly.
+    return;
+  }
+  hasStep = Boolean(event.state?.chat);
+  if (!hasStep && !chat.hidden) closeChat();
+  else if (hasStep && chat.hidden) openChat(); // The Forward button.
+});
+// After a reload, or on the way back from another page, the chat is closed but its step is still there.
+window.addEventListener("pageshow", () => {
+  hasStep = Boolean(history.state?.chat);
+  leaving = false;
+  if (chat.hidden) removeBackStep();
+});
+
 function setLocked(locked) {
   if (!locked) showExamples();
   codeForm.hidden = !locked;
   chatForm.hidden = locked;
-  if (!chat.hidden) (locked ? $("code") : $("message")).focus();
+  if (chat.hidden) return;
+  if (touch.matches) focusName();
+  else (locked ? $("code") : $("message")).focus();
 }
 
 function setBusy(busy) {
@@ -156,13 +231,17 @@ async function call(path, data) {
 async function openChat(topic) {
   hint = topic || null;
   opener = document.activeElement === document.body ? bob : document.activeElement;
+  place = { x: innerWidth, y: scrollY };
   chat.hidden = false;
   document.body.classList.add("chat-open");
+  followView(true);
+  addBackStep();
   bob.setAttribute("aria-expanded", "true");
   messages.replaceChildren();
   setMood("listening");
   bubble("bob", hint ? QUESTIONS[hint] : WELCOME);
-  $("hide").focus();
+  if (touch.matches) focusName();
+  else $("hide").focus();
   const result = await call("/v1/session");
   if (!result) return;
   setLocked(!(result.status === 200 && result.body.unlocked));
@@ -173,6 +252,7 @@ function hideChat() {
   current = null;
   hint = null;
   chat.hidden = true;
+  followView(false);
   document.body.classList.remove("chat-open");
   chat.classList.remove("calm");
   bob.setAttribute("aria-expanded", "false");
@@ -184,7 +264,16 @@ function hideChat() {
   setBusy(false);
 }
 
-bob.addEventListener("click", () => (chat.hidden ? openChat() : hideChat()));
+// Closes the chat and goes back to the same place on the page.
+function closeChat() {
+  const { x, y } = place;
+  hideChat();
+  opener.focus({ preventScroll: full.matches });
+  if (full.matches && innerWidth === x && scrollY !== y) scrollTo(0, y);
+  removeBackStep();
+}
+
+bob.addEventListener("click", () => (chat.hidden ? openChat() : closeChat()));
 $("start").addEventListener("click", () => { if (chat.hidden) openChat(); });
 for (const topic of document.querySelectorAll(".topic")) {
   topic.addEventListener("click", () => {
@@ -192,9 +281,9 @@ for (const topic of document.querySelectorAll(".topic")) {
     openChat(topic.dataset.hint);
   });
 }
-$("hide").addEventListener("click", () => { hideChat(); opener.focus(); });
+$("hide").addEventListener("click", closeChat);
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !chat.hidden) { hideChat(); opener.focus(); }
+  if (event.key === "Escape" && !chat.hidden) closeChat();
 });
 // On a phone, the floating Bob waits until the big "Talk to Bob" button is off the screen.
 new IntersectionObserver(([start]) => bob.classList.toggle("wait", start.isIntersecting)).observe($("start"));
@@ -215,7 +304,7 @@ codeForm.addEventListener("submit", async (event) => {
   if (result.status === 200) setLocked(false);
   else {
     $("code-error").textContent = result.body.error || NO_ANSWER;
-    $("code").focus();
+    if (!touch.matches) $("code").focus();
   }
 });
 
@@ -223,6 +312,7 @@ async function sendMessage(message) {
   if (!message || current) return;
   $("examples")?.remove();
   $("message").value = "";
+  if (touch.matches) focusName(); // Closes the keyboard, so that the whole answer can be read.
   chat.classList.remove("calm");
   bubble("user", message);
   setMood("checking");

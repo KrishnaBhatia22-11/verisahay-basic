@@ -5,6 +5,9 @@
 :root {
   --ink: #1a1a1a; --paper: #fff8e7; --white: #fff; --yellow: #ffd23f; --sky: #6ec6f0; --pale-sky: #c9ecfb;
   --green: #6cbf4b; --pale-green: #d3ecc0; --red: #c62828; --dot: #f2e3bd; --line: 3px solid var(--ink);
+  /* The notch and the home bar of a phone. 0 on other screens. */
+  --safe-top: env(safe-area-inset-top, 0px); --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -15,11 +18,11 @@ body {
   background: var(--paper) radial-gradient(var(--dot) 2px, transparent 2.4px) 0 0 / 14px 14px;
 }
 .call-bar { display: block; background: var(--red); color: var(--white); font-weight: 800; text-align: center; text-decoration: none; padding: 9px; border-bottom: var(--line); }
-body > .call-bar { position: sticky; top: 0; z-index: 1; }
+body > .call-bar { position: sticky; top: 0; z-index: 1; padding-top: calc(9px + var(--safe-top)); }
 .first-112 { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.25; }
 .no-script { margin: 0; padding: 10px 14px; background: var(--white); font-weight: 700; text-align: center; }
 /* The page layout follows the space that is left when the chat is open, not the window. */
-main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 60px; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px max(20px, var(--safe-right)) 60px max(20px, var(--safe-left)); }
 #page { container-type: inline-size; }
 main > p { max-width: 700px; margin: 0 0 18px; }
 h1, main h2 { font-family: "Bangers", "Baloo 2", Impact, sans-serif; font-weight: 400; letter-spacing: 1px; line-height: 1.1; }
@@ -30,7 +33,7 @@ button { cursor: pointer; }
 :focus-visible { outline: 4px solid #0b4f9e; outline-offset: 3px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-footer { border-top: var(--line); background: var(--white); padding: 18px 20px 26px; text-align: center; }
+footer { border-top: var(--line); background: var(--white); padding: 18px max(20px, var(--safe-right)) calc(26px + var(--safe-bottom)) max(20px, var(--safe-left)); text-align: center; }
 footer .name { margin: 0 0 10px; font-family: "Bangers", "Baloo 2", Impact, sans-serif; font-size: 28px; letter-spacing: 1px; line-height: 1; }
 footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }
 footer a { display: block; min-height: 44px; padding: 8px 14px; background: var(--pale-sky); color: var(--ink); border: var(--line); border-radius: 6px; font-size: 16px; line-height: 1.4; text-decoration: none; }
@@ -101,9 +104,11 @@ h1 span { display: inline-block; }
   position: fixed; right: 20px; bottom: 20px; z-index: 3; width: 420px; height: min(680px, calc(100dvh - 88px));
   display: flex; flex-direction: column; overflow: hidden; background: var(--paper); border: 5px solid var(--ink); border-radius: 6px 12px 6px 10px;
 }
+.top { display: contents; }
 #chat header { display: flex; align-items: center; gap: 10px; background: var(--sky); border-bottom: var(--line); height: 76px; padding: 5px 10px; }
 .who { flex: 1; }
 #chat .first-112 { font-size: 14px; }
+#chat-name:focus { outline: 0; }
 #chat h2 { margin: 0 0 2px; font-size: 24px; font-weight: 800; line-height: 1; }
 #hide { background: var(--white); padding: 2px 18px; }
 #chat .call-bar { padding: 5px; font-size: 17px; }
@@ -184,7 +189,7 @@ h1 span { display: inline-block; }
   .strip h3 { margin-top: 28px; }
 }
 @container (max-width: 560px) {
-  main { padding: 14px 12px 50px; }
+  main { padding: 14px max(12px, var(--safe-right)) 50px max(12px, var(--safe-left)); }
   main h2 { font-size: 34px; margin-top: 38px; }
   .cover { --tall: 460px; height: 470px; border-width: 5px; }
   h1 { font-size: 17.5cqw; top: 20px; letter-spacing: 1px; -webkit-text-stroke-width: 9px; }
@@ -198,14 +203,62 @@ h1 span { display: inline-block; }
   .topic + .topic::before, .topic:nth-child(4)::before { top: -50px; right: 20%; width: 0; height: 52px; border-top-width: 0; border-left-width: 7px; }
   .strip li { display: block; padding-bottom: 14px; }
   .strip h3 { margin-top: 10px; }
-  footer { padding-bottom: 86px; }
+  footer { padding-bottom: calc(86px + var(--safe-bottom)); }
 }
-@media (max-width: 560px) {
-  #bob { right: 10px; bottom: 10px; }
+@media (max-width: 560px), (pointer: coarse) {
+  #chat .call-bar { padding: 8px; }
+}
+/* Phones, also sideways: the chat fills the screen. app.js has the same rule. */
+@media (max-width: 560px), (max-height: 500px) and (pointer: coarse) {
+  #bob { right: max(10px, var(--safe-right)); bottom: max(10px, var(--safe-bottom)); }
   #bob.wait { visibility: hidden; }
   #bob img { width: 62px; height: 62px; }
-  #chat { inset: 0; width: auto; height: 100dvh; border: 0; border-radius: 0; }
-  #chat form { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  /* The page behind keeps its place, but cannot scroll or show. */
+  .chat-open { overflow: hidden; }
+  .chat-open #page { visibility: hidden; }
+  #chat {
+    --left: max(10px, var(--safe-left)); --right: max(10px, var(--safe-right));
+    inset: var(--view-top, 0) 0 auto; width: auto; height: var(--view-height, 100dvh); border: 0; border-radius: 0;
+    box-shadow: 0 0 0 100vmax var(--paper); container: chat / size;
+  }
+  #chat.calm { box-shadow: 0 0 0 100vmax var(--white); }
+  /* The header grows with its text. */
+  #chat header { height: auto; min-height: calc(76px + var(--safe-top)); padding: calc(5px + var(--safe-top)) var(--right) 5px var(--left); }
+  .who { min-width: 0; }
+  #messages { padding-left: max(14px, var(--safe-left)); padding-right: max(14px, var(--safe-right)); }
+  #checking { padding-left: max(16px, var(--safe-left)); }
+  #chat form { padding: 10px var(--right) max(10px, var(--safe-bottom)) var(--left); }
+}
+/* Three lines of text fit, so the 112 bar stays in place when Bob's face goes away. */
+@media (max-width: 359px) {
+  #chat header { min-height: calc(92px + var(--safe-top)); }
+}
+/* A low chat, sideways or above the keyboard: the name, 112 and Hide share one row, with the sentence below it. */
+@container chat (max-height: 500px) {
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: calc(4px + var(--safe-top)) var(--right) 0 var(--left); background: var(--sky); }
+  .calm .top { background: var(--white); }
+  #chat header, .who { display: contents; }
+  #face { display: none; }
+  #chat .call-bar { order: 1; flex: 1; min-height: 44px; padding: 6px 4px; border: var(--line); border-radius: 6px; }
+  #hide { order: 2; padding: 2px 12px; }
+  #chat .first-112 {
+    order: 3; flex: 1 0 100%; margin: 4px calc(-1 * var(--right)) 0 calc(-1 * var(--left)); padding: 3px var(--right) 3px var(--left);
+    background: var(--white); border-top: var(--line); border-bottom: 2px solid var(--ink); text-align: center;
+  }
+  #messages { padding-top: 10px; }
+  #checking { padding-top: 2px; padding-bottom: 2px; }
+  #checking img { width: 28px; height: 28px; }
+  #chat form { padding-top: 6px; padding-bottom: max(6px, var(--safe-bottom)); }
+  #code-form { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  #code-form label { margin: 0; }
+  #code-form .row { flex: 1 1 240px; min-width: 0; }
+  #code-error { flex: 1 0 100%; margin: 0; }
+}
+/* Sideways with the keyboard open: the sentence moves up into the row. */
+@container chat (max-height: 220px) and (min-width: 600px) {
+  .top { padding-bottom: 4px; border-bottom: var(--line); }
+  #chat .first-112 { order: 0; flex: 1 1 200px; margin: 0; padding: 0; background: none; border: 0; text-align: left; }
+  #chat .call-bar { flex: none; padding: 6px 14px; }
 }
 
 /* ---------- Motion ----------
