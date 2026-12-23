@@ -5,10 +5,13 @@ Bob never reads the screen, microphone or files. He only sends what the user typ
 
 import threading
 from collections.abc import Callable
+from functools import cache
+from pathlib import Path
 
 import httpx2
 from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QColor, QFont, QLinearGradient, QPainter, QPen
+from PySide6.QtGui import QAction, QColor, QFont, QFontDatabase, QPainter, QPen, QPixmap, QPolygonF
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QScrollArea,
     QVBoxLayout, QWidget,
@@ -19,8 +22,9 @@ from app import core
 Ask = Callable[[str], core.ChatResult]
 
 BOB_SIZE = 84
-CHAT_WIDTH, CHAT_HEIGHT = 380, 560
+CHAT_WIDTH, CHAT_HEIGHT = 420, 620
 MARGIN = 24
+WEB = Path(__file__).parent / "app" / "web"
 FLOATING = (
     Qt.WindowType.FramelessWindowHint
     | Qt.WindowType.WindowStaysOnTopHint
@@ -32,30 +36,32 @@ WELCOME = (
 )
 
 STYLE = """
-#chat { background: #f6f8fb; border: 1px solid #cfd8e3; }
-QLabel { color: #1c2733; }
-#header { background: #14507a; }
-#title { color: white; font-size: 17px; font-weight: 700; }
-#hide { color: white; background: transparent; border: 1px solid #7fa8c4; border-radius: 6px; padding: 4px 12px; }
-#hide:hover { background: #1f6a9e; }
-#emergency { background: #c62828; color: white; font-weight: 700; padding: 7px; }
-#scroll, #messages { background: #f6f8fb; border: none; }
-#user { background: #14507a; border-radius: 12px; }
-#user QLabel { color: white; }
-#bob, #critical { background: white; border: 1px solid #dde4ec; border-radius: 12px; }
-#critical { border: 2px solid #c62828; }
-#number { background: #e3eef6; color: #14507a; border-radius: 11px; font-weight: 700; }
-#contact { background: #eef5ee; border-radius: 8px; padding: 6px 8px; }
-#question { font-weight: 600; }
-#two_layers { color: #1b6e36; font-size: 11px; font-weight: 700; }
-#fixed_steps { color: #7a4b00; font-size: 11px; font-weight: 700; }
-#notice, #checking { color: #51606f; font-size: 11px; }
-#bottom { background: white; border-top: 1px solid #dde4ec; }
-QLineEdit { background: #f6f8fb; color: #1c2733; border: 1px solid #b8c4d0; border-radius: 8px; padding: 8px; }
-QLineEdit:focus { border: 2px solid #14507a; padding: 7px; }
-#send { background: #14507a; color: white; border: none; border-radius: 8px; padding: 9px 16px; font-weight: 700; }
-#send:hover { background: #1f6a9e; }
-#send:disabled { background: #9db3c3; }
+#chat { background: #fff8e7; border: 4px solid #1a1a1a; }
+QLabel { color: #1a1a1a; }
+#header { background: #6ec6f0; border-bottom: 3px solid #1a1a1a; }
+#title { font-size: 21px; font-weight: 800; }
+#hide, #send { background: #ffffff; color: #1a1a1a; border: 3px solid #1a1a1a; border-radius: 6px; padding: 4px 14px; font-weight: 800; }
+#hide:hover, #send:hover { background: #c9ecfb; }
+#emergency { background: #c62828; color: white; font-size: 16px; font-weight: 800; padding: 4px; }
+#demo { background: white; border-bottom: 3px solid #1a1a1a; font-size: 13px; font-weight: 700; padding: 1px; }
+#scroll, #messages { background: #fff8e7; border: none; }
+#chat[calm="true"], #chat[calm="true"] #header, #chat[calm="true"] #scroll, #chat[calm="true"] #messages { background: white; }
+#user, #bob { background: white; border: 3px solid #1a1a1a; border-radius: 15px; }
+#user { background: #d3ecc0; }
+#critical { background: white; border: none; }
+#number { background: #ffd23f; border: 3px solid #1a1a1a; border-radius: 16px; font-size: 17px; font-weight: 800; }
+#critical #number { background: white; }
+#step { font-size: 17px; }
+#critical #reply { font-size: 17px; font-weight: 700; }
+#contact { background: #c9ecfb; border: 2px solid #1a1a1a; border-radius: 6px; padding: 4px 8px; }
+#critical #contact { background: white; }
+#question, #checking { font-weight: 700; }
+#two_layers, #fixed_steps, #notice { font-size: 13px; font-weight: 600; }
+#bottom { background: white; border-top: 3px solid #1a1a1a; }
+QLineEdit { background: white; color: #1a1a1a; border: 3px solid #1a1a1a; border-radius: 6px; padding: 5px 8px; }
+QLineEdit:focus { border-color: #0b4f9e; }
+#send { background: #ffd23f; padding: 6px 16px; }
+#send:disabled { background: #e3ddcd; }
 """
 
 
@@ -70,6 +76,32 @@ def api_ask(base_url: str) -> Ask:
             return core.ChatResult.model_validate(response.json())
 
     return ask
+
+
+@cache
+def face(mood: str) -> QSvgRenderer:
+    """Bob's face, the same drawing as on the web page."""
+    return QSvgRenderer(str(WEB / "art" / f"bob-{mood}.svg"))
+
+
+class Tail(QWidget):
+    """The small tail under a speech bubble."""
+
+    def __init__(self, colour: str, right: bool) -> None:
+        super().__init__()
+        self._colour, self._right = colour, right
+        self.setFixedHeight(13)
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        x = self.width() - 44 if self._right else 24
+        tip = x + 18 if self._right else x
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(self._colour))
+        painter.drawPolygon(QPolygonF([QPointF(x, 0), QPointF(tip, 11), QPointF(x + 18, 0)]))
+        painter.setPen(QPen(QColor("#1a1a1a"), 3))
+        painter.drawPolyline(QPolygonF([QPointF(x, 0), QPointF(tip, 11), QPointF(x + 18, 0)]))
 
 
 def label(text: str, name: str = "") -> QLabel:
@@ -97,14 +129,21 @@ class ChatWindow(QWidget):
 
         header = QFrame(objectName="header")
         row = QHBoxLayout(header)
-        row.setContentsMargins(14, 9, 10, 9)
+        row.setContentsMargins(12, 5, 10, 5)
         hide = QPushButton("Hide", objectName="hide")
         hide.clicked.connect(self.hide_and_clear)
+        self.face = QLabel()
+        self.face.setFixedSize(48, 48)
+        self.set_mood("listening")
+        row.addWidget(self.face)
         row.addWidget(label("Bob", "title"), 1)
         row.addWidget(hide)
 
         emergency = label("Emergency: call 112", "emergency")
         emergency.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        demo = label("Student demo. Not for real emergencies.", "demo")
+        demo.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         messages = QWidget(objectName="messages")
         self.messages = QVBoxLayout(messages)
@@ -131,10 +170,11 @@ class ChatWindow(QWidget):
         row.addWidget(self.send_button)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(1, 1, 1, 1)
+        layout.setContentsMargins(4, 4, 4, 4)
         layout.setSpacing(0)
         layout.addWidget(header)
         layout.addWidget(emergency)
+        layout.addWidget(demo)
         layout.addWidget(self.scroll, 1)
         layout.addWidget(self.checking)
         layout.addWidget(bottom)
@@ -147,7 +187,11 @@ class ChatWindow(QWidget):
         if not message or self.busy:
             return
         self.input.setText("")  # setText also clears the undo history.
-        self._add_bubble("user", message)
+        bubble = self._add_bubble("user", message)
+        bar = self.scroll.verticalScrollBar()
+        QTimer.singleShot(50, bubble, lambda: bar.setValue(bar.maximum()) if self.busy else None)
+        self._set_calm(False)
+        self.set_mood("checking")
         self._set_busy(True)
         self._request += 1
         # A daemon thread keeps the window moving and never delays Quit.
@@ -168,26 +212,31 @@ class ChatWindow(QWidget):
         if request != self._request:
             return
         self._set_busy(False)
-        bubble = self._add_bubble("critical" if result.urgency == "critical" else "bob", result.reply)
+        # A critical answer has no decoration: only 112, the steps and the contacts.
+        critical = result.urgency == "critical"
+        self.set_mood("reassuring")
+        self._set_calm(critical)
+        bubble = self._add_bubble("critical" if critical else "bob", result.reply)
         box = bubble.layout()
         for number, step in enumerate(result.steps, 1):
             row = QHBoxLayout()
             row.setSpacing(8)
             badge = label(str(number), "number")
-            badge.setFixedSize(22, 22)
+            badge.setFixedSize(32, 32)
             badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
             row.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
-            row.addWidget(label(step), 1)
+            row.addWidget(label(step, "step"), 1)
             box.addLayout(row)
         for contact in result.contacts:
             box.addWidget(label(f"{contact.number}  -  {contact.name}: {contact.use_for}", "contact"))
-        if result.next_question:
+        if result.next_question and not critical:
             box.addWidget(label(result.next_question, "question"))
         checked = "Checked by two layers" if result.checked_by == "two_layers" else "Fixed safe steps"
-        box.addWidget(label(checked, result.checked_by))
+        if not critical:
+            box.addWidget(label(checked, result.checked_by))
         box.addWidget(label(result.notice, "notice"))
         # After the layout has its new size, show the start of the answer.
-        QTimer.singleShot(50, bubble, lambda: self.scroll.verticalScrollBar().setValue(max(0, bubble.y() - 10)))
+        QTimer.singleShot(50, bubble, lambda: self.scroll.verticalScrollBar().setValue(max(0, bubble.parentWidget().y() - 10)))
         self.input.setFocus()
 
     def _add_bubble(self, kind: str, text: str) -> QFrame:
@@ -195,18 +244,35 @@ class ChatWindow(QWidget):
         box = QVBoxLayout(bubble)
         box.setContentsMargins(12, 10, 12, 10)
         box.setSpacing(8)
-        box.addWidget(label(text))
-        row = QHBoxLayout()
-        if kind == "user":
-            row.addSpacing(60)
-        row.addWidget(bubble)
+        box.addWidget(label(text, "reply"))
         holder = QWidget()
-        holder.setLayout(row)
-        row.setContentsMargins(0, 0, 0, 0)
+        column = QVBoxLayout(holder)
+        column.setSpacing(0)
+        column.setContentsMargins(50 if kind == "user" else 0, 0, 20 if kind == "bob" else 0, 0)
+        column.addWidget(bubble)
+        if kind != "critical":
+            column.addSpacing(-3)  # The tail covers the border of the bubble.
+            column.addWidget(Tail("#d3ecc0" if kind == "user" else "#ffffff", kind == "user"))
         self.messages.insertWidget(self.messages.count() - 1, holder)
-        bar = self.scroll.verticalScrollBar()
-        QTimer.singleShot(50, bubble, lambda: bar.setValue(bar.maximum()))
         return bubble
+
+    def _set_calm(self, calm: bool) -> None:
+        self.face.setVisible(not calm)
+        for index in range(self.messages.count() - 1):
+            self.messages.itemAt(index).widget().setVisible(not calm)
+        self.setProperty("calm", calm)
+        self.setStyleSheet(STYLE)  # Applies the rules for the new property.
+
+    def set_mood(self, mood: str) -> None:
+        self.mood = mood
+        ratio = self.devicePixelRatioF()
+        picture = QPixmap(round(48 * ratio), round(48 * ratio))
+        picture.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(picture)
+        face(mood).render(painter)
+        painter.end()
+        picture.setDevicePixelRatio(ratio)
+        self.face.setPixmap(picture)
 
     def _set_busy(self, busy: bool) -> None:
         self.busy = busy
@@ -222,6 +288,8 @@ class ChatWindow(QWidget):
             widget = self.messages.takeAt(0).widget()
             widget.setParent(None)
             widget.deleteLater()
+        self._set_calm(False)
+        self.set_mood("listening")
         self._add_bubble("bob", WELCOME)
 
     def keyPressEvent(self, event) -> None:
@@ -305,45 +373,19 @@ class Bob(QWidget):
         self.menu.popup(event.globalPos())
 
     def paintEvent(self, event) -> None:
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(Qt.PenStyle.NoPen)
-        # Antenna
-        p.setPen(QPen(QColor("#14507a"), 3))
-        p.drawLine(QPointF(42, 14), QPointF(42, 8))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor("#ff8a3d"))
-        p.drawEllipse(QPointF(42, 7), 5, 5)
-        # Ears
-        p.setBrush(QColor("#14507a"))
-        p.drawRoundedRect(QRectF(3, 37, 10, 20), 5, 5)
-        p.drawRoundedRect(QRectF(71, 37, 10, 20), 5, 5)
-        # Round head
-        body = QLinearGradient(0, 12, 0, 80)
-        body.setColorAt(0, QColor("#3fa7dc"))
-        body.setColorAt(1, QColor("#1b6fa8"))
-        p.setBrush(body)
-        p.setPen(QPen(QColor("white"), 2))
-        p.drawEllipse(QPointF(42, 47), 33, 33)
-        # Face
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor("#0f2b40"))
-        p.drawRoundedRect(QRectF(18, 32, 48, 31), 15, 15)
-        p.setBrush(QColor("#8ff0ff"))
-        p.drawEllipse(QPointF(32, 44), 4.5, 5.5)
-        p.drawEllipse(QPointF(52, 44), 4.5, 5.5)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(QColor("#8ff0ff"), 2.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        p.drawArc(QRectF(35, 46, 14, 11), 200 * 16, 140 * 16)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        face("happy").render(painter, QRectF(self.rect()))
 
 
 def create_app() -> QApplication:
     app = QApplication.instance() or QApplication(["Bob"])
     app.setQuitOnLastWindowClosed(False)
     font = QFont()
-    # Nirmala UI is the Windows font for Hindi.
-    font.setFamilies(["Segoe UI", "Nirmala UI"])
-    font.setPixelSize(13)
+    QFontDatabase.addApplicationFont(str(WEB / "fonts" / "Baloo2-Variable.ttf"))
+    font.setFamilies(["Baloo 2", "Segoe UI", "Nirmala UI"])
+    font.setPixelSize(15)
+    font.setWeight(QFont.Weight.Medium)
     app.setFont(font)
     return app
 

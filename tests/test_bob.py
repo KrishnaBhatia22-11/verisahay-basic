@@ -179,3 +179,35 @@ def test_run_starts_and_stops_the_api(monkeypatch):
         run.stop_api(server, thread)
         api.state.ai = None
     assert not thread.is_alive()
+
+
+def test_critical_answer_is_plain(make_bob):
+    chat = make_bob().chat
+    chat.show()
+    assert chat.mood == "listening" and chat.face.isVisible()
+    for message, plain in (("He is not breathing", True), ("I shared my OTP", False)):
+        chat._show_answer(chat._request, core.rule_answer(message) or core.fixed_answer(message))
+        result = core.rule_answer(message) or core.fixed_answer(message)
+        assert chat.face.isVisible() is not plain
+        assert (result.next_question in texts(chat)) is not plain
+        assert set(result.steps) <= set(texts(chat))
+    assert chat.mood == "reassuring"
+
+
+def test_bob_uses_the_same_face_and_font_as_the_page(make_bob):
+    bob = make_bob()
+    assert bob_module.QFontDatabase.hasFamily("Baloo 2")
+    assert all(bob_module.face(mood).isValid() for mood in ("happy", "listening", "checking", "reassuring"))
+    assert bob.grab().toImage().pixelColor(42, 70).blue() > 150
+
+
+def test_long_answer_is_shown_from_its_start(make_bob):
+    chat = make_bob().chat
+    chat.show()
+    chat.input.setText("मेरे खाते से पैसे कट गए, मैंने OTP बता दिया")
+    chat.send()
+    wait_for(lambda: not chat.busy)
+    QTest.qWait(200)
+    answer = chat.messages.itemAt(chat.messages.count() - 2).widget()
+    bar = chat.scroll.verticalScrollBar()
+    assert bar.maximum() > 0 and bar.value() == min(answer.y() - 10, bar.maximum())
