@@ -27,11 +27,12 @@ The most serious cases never go to the AI.
   self-harm, poisoning, overdose, drowning, strangling, choking, electric shock, stroke, snakebite, seizure,
   no heartbeat, gas leak, childbirth and severe allergy) show fixed steps at once, with 112 first and no AI. If the AI finds a danger sign the rules
   missed, Bob also switches to these steps. The AI can raise the urgency but never lower it.
-- Honest answers: a clearly small cut gets its own steps, small talk gets one friendly line, and if no approved guide
+- Knows who needs help: for "mujhe saans nahi aa rahi" Bob speaks to the user, for "papa ko" about someone else.
+- Honest answers: a clearly small cut gets its own steps, damage without injury gets calm steps, small talk gets one friendly line, and if no approved guide
   fits, Bob says so instead of forcing the wrong one.
 - Code decides the language. The main reply is always approved text; AI may only reword steps without a number
   or a safety condition. All other steps are locked in code and shown exactly as approved.
-- A comic-style web page with five tappable pictures, and a protected public mode for a server.
+- A comic-style web page with five tappable pictures and small animations, which all stop in a critical answer, and a protected public mode for a server.
 - Other apps can connect by API or by MCP (for AI agents).
 - Refuses to help with hiding evidence or escaping the police.
 - Hides phone, Aadhaar, PAN, card, email and UPI details before any AI call.
@@ -71,7 +72,10 @@ flowchart TD
 | `app/core.py` | Danger rules, privacy mask, checks and the whole flow |
 | `app/ai.py` | Groq calls |
 | `app/main.py` | API and web page |
-| `app/public.py` | Public mode: key, demo code, cookie and limits |
+| `app/public.py` | Public mode: key, access code, cookie and limits |
+| `app/who.py` | Decides who needs help: the user or someone else |
+| `app/calm.py` | Calm words for small cuts and vehicle damage |
+| `app/text.py` | Text matching for the three languages |
 | `app/mcp_server.py` | MCP connector for AI agents |
 | `app/web/` | The web page, drawings and fonts |
 | `scripts/draw_art.py` | Draws all the pictures |
@@ -101,7 +105,7 @@ Right-click him and choose **Quit** to stop.
 
 ## Web page and public mode
 
-With `PUBLIC_MODE=1` the server needs an `X-API-Key` header, or the demo code on the web page. It refuses to start
+With `PUBLIC_MODE=1` the server needs an `X-API-Key` header, or the access code on the web page. It refuses to start
 if a secret is missing or short.
 
 | Setting | Rule |
@@ -140,18 +144,20 @@ Both ways use the same `X-API-Key`, limits and answers. Working examples are in 
 
 Run the tests with `.\.venv\Scripts\python.exe -m pytest`.
 
-- **716 of 716 tests passed** on 23 December 2026 (Windows 11, Python 3.12). They use a fake AI and no internet.
+- **969 of 969 tests passed** on 23 December 2026 (Windows 11, Python 3.12). They use a fake AI and no internet.
 - **36 of 36 safety cases passed** with the fake AI, including 6 attacks.
 - **40 unseen messages, rules only:** the honest first score was **32 right, 1 too careful, 0 wrong guide and 7 unsafe**.
   After fixing them: 40 right. That second score is not a fair test of new messages. See
   [docs/UNSEEN_TEST.md](docs/UNSEEN_TEST.md).
+- **15 new breathing messages, rules only:** first **7 of 15** critical, 15 of 15 after the fixes.
 - **MCP:** the SDK's real client listed and called both tools. A missing or wrong key was refused.
-- **Last live messages: 6 sent.** 4 of the 5 that reached the writer showed the two-layer answer. In one, the AI
+- **Final polish: 3 live messages**, all with the two-layer answer.
+- **Live messages before that: 6 sent.** 4 of the 5 that reached the writer showed the two-layer answer. In one, the AI
   invented a friend. Code now blocks that.
 - **First live check: 3 of 8 cases passed** with the real Groq models. Four of the others hit the free rate limit.
 - **Second live check of the 5 failed cases: 1 of 5 passed.** The other 4 showed the correct fixed steps instead of
   the two-layer answer. Two were blocked correctly and two wrongly. The wrong block is fixed.
-- **Public server: 2 of 2 live messages passed**, and the web page passed all checks at three screen sizes in Edge.
+- **Public server: 2 of 2 live messages passed**, and the web page passed all checks at four screen sizes in Edge (350 KB, layout shift under 0.001).
 - Full tables: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 - With a server that never replied, Bob showed fixed steps after 8.1 seconds. With no connection, after 2.2 seconds.
 
@@ -163,6 +169,7 @@ Run the tests with `.\.venv\Scripts\python.exe -m pytest`.
 - The first unseen score shows that new kinds of danger can be missed by the rules. Then only the AI can catch them,
   and without internet nothing does.
 - For many everyday problems (lost child, stolen phone, stalking) Bob has no approved guide and says so.
+- Who needs help is also found by words. If it is not clear, Bob uses wording that fits both.
 - Danger rules match words, so they can miss unusual spellings or treat a safe message as critical
   (for example, an old death). They lean towards showing 112.
 - The privacy mask finds number and ID patterns. It does not hide names or addresses.
@@ -171,7 +178,7 @@ Run the tests with `.\.venv\Scripts\python.exe -m pytest`.
 - For violence, domestic violence and unknown messages every step is locked, so the label is always "Fixed safe steps".
 - Public limits are kept in memory. They start again when the server restarts or wakes up, so Groq's own limit is the
   last stop. After 40 AI answers, only the danger rules look for danger signs, not the AI.
-- Someone who knows the demo code can enter it again to get a new client limit.
+- Someone who knows the access code can enter it again to get a new client limit.
 - Each message is handled alone. Bob does not remember the one before.
 - The steps are general and are not medical or legal advice.
 

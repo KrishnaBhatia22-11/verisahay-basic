@@ -45,6 +45,10 @@ Small college project for Windows, PowerShell 5.1 and Python 3.12. Keep it small
 - Never force a message into the wrong guide. `guide_fits` false = the `no_guide` reply. Small talk = `not_incident`.
 - `minor_cut` only for a clearly small cut. If unsure, critical. Critical bleeding outside a road accident uses the
   medical reply plus the approved "press firmly" step, but never "press" when something is stuck inside.
+- `minor_cut` and `road_damage` only if every word is on the calm list in `app/calm.py`. Any unknown word = the careful reply.
+- `app/who.py` decides in code who needs help: `medical_self`, `medical_emergency` (someone else) or `medical_unclear`.
+  Bob never says "the person" to a user who is hurt. If something is stuck in a wound, `STUCK_STEP` replaces every press step.
+- A fallback logs only `ai_error`, `rate_limit`, `code_check`, `second_ai` or `daily_limit`.
 - The hint from the web page never beats the rules or the words. The AI may not name people the user did not name.
 - MCP (`app/mcp_server.py`): same key and limits as `/v1/chat`. The SDK repeats bad arguments in errors, so keep
   `PrivateMCPServer`.
@@ -52,6 +56,8 @@ Small college project for Windows, PowerShell 5.1 and Python 3.12. Keep it small
 ## Design
 - Comic poster look: thick black outlines, flat colours, halftone dots. Red only for 112. No gradients, glow or emojis.
 - Drawings come from `scripts/draw_art.py`. Change the script, not the SVG files. Show help arriving, never the harm.
+- Motion: plain CSS and JS, only `transform` and `opacity`. The 112 buttons never move. Nothing moves with reduced motion or
+  after a critical answer (`.still`). The page must work if the script fails. Helplines in the page come from `contacts.py`.
 - A critical answer hides all decoration: only 112, the steps and the contacts. Bob's faces are shared by page and desktop.
 
 ## Code

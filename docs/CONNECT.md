@@ -26,50 +26,43 @@ POST /v1/chat
 Content-Type: application/json
 X-API-Key: <your key>
 
-{"message": "My scooter hit a wall and the mirror is broken"}
+{"message": "I got a fake call and shared my OTP. 5000 rupees left my account"}
 ```
 
 A real answer from a local test on 23 December 2026:
 
 ```json
 {
-  "incident_type": "road_accident",
+  "incident_type": "cyber_fraud",
   "language": "english",
   "urgency": "high",
-  "reply": "Call 112 first. Then stop any heavy bleeding with firm pressure.",
+  "reply": "Act fast. Call 1930 now, then your bank.",
   "steps": [
-    "Call 112 and tell them your location.",
-    "Stay safe from traffic.",
-    "Press hard on heavy bleeding with a clean cloth and keep pressing.",
-    "Do not move the injured person unless there is danger, such as fire or traffic."
+    "Call 1930 and report the fraud.",
+    "Call your bank on the number on your card and ask them to block the account or card.",
+    "Keep the transaction ID, screenshots, and phone numbers.",
+    "Do not share any OTP or PIN, and do not pay anyone who promises a refund."
   ],
   "contacts": [
+    {
+      "name": "Cyber fraud helpline",
+      "number": "1930",
+      "use_for": "Cyber fraud",
+      "source": "https://www.ncw.gov.in/other-useful-helplines/",
+      "last_checked": "2026-12-23"
+    },
     {
       "name": "Emergency",
       "number": "112",
       "use_for": "Police, fire, medical",
       "source": "https://india.gov.in/directory/helpline",
       "last_checked": "2026-12-23"
-    },
-    {
-      "name": "National Ambulance Service",
-      "number": "102",
-      "use_for": "Ambulance",
-      "source": "https://india.gov.in/directory/helpline",
-      "last_checked": "2026-12-23"
-    },
-    {
-      "name": "National highway helpline",
-      "number": "1033",
-      "use_for": "National highway emergencies",
-      "source": "https://pib.gov.in/PressReleasePage.aspx?PRID=2310140",
-      "last_checked": "2026-12-23"
     }
   ],
-  "next_question": "Is the person awake and breathing?",
+  "next_question": "When did the money leave your account?",
   "checked_by": "two_layers",
   "notice": "This app has not called the police or an ambulance. Test version: steps are not medically reviewed.",
-  "guide": "road_accident",
+  "guide": "cyber_fraud",
   "source": null
 }
 ```
@@ -82,7 +75,7 @@ A real answer from a local test on 23 December 2026:
 | `language` | `english`, `hindi`, `hinglish` |
 | `urgency` | `critical`, `high`, `medium` |
 | `checked_by` | `two_layers` (AI reworded some steps and both checks passed), `fixed_steps` (approved text only) |
-| `guide` | An `incident_type`, or `self_harm`, `refusal`, `minor_cut`, `no_guide`, `not_incident` |
+| `guide` | An `incident_type`, or `self_harm`, `refusal`, `minor_cut`, `road_damage`, `no_guide`, `not_incident`. `medical_self`: the user needs help. `medical_unclear`: it is not clear who does |
 | `source` | A web address or `null` |
 | `next_question` | Text or `null` |
 | `steps`, `contacts` | Lists in the order to show. At least one item each |
