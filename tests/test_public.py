@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app.main import build_page
 from app import core
 from app.main import create_app
 from app.public import AI_ANSWERS_PER_DAY, PublicAccess, PublicModeError
@@ -293,7 +294,7 @@ def test_page_uses_no_outside_files_or_storage_or_html_injection():
 
 
 def test_every_file_the_page_uses_exists_and_fonts_have_licences(app):
-    used = set(re.findall(r"/static/[\w./-]+\.\w+", web("index.html") + web("style.css")))
+    used = set(re.findall(r"/static/[\w./-]+\.\w+", build_page() + web("style.css")))
     used |= {f"/static/art/bob-{mood}.svg" for mood in ("listening", "checking", "reassuring")}
     assert len(used) > 12
     for path in used:
@@ -316,7 +317,7 @@ def test_style_is_flat_and_red_is_only_for_112():
     users = [rule.split("{")[0].strip() for rule in style.split("}") if "var(--red)" in rule]
     assert users and all("call" in user for user in users)
     art = [p.read_text(encoding="utf-8") for p in (ROOT / "app" / "web" / "art").glob("*.svg")]
-    assert len(art) == 14
+    assert len(art) == 18
     for drawing in art:
         assert "<script" not in drawing and "href" not in drawing
         for colour in re.findall(r"#[0-9a-f]{6}", drawing):

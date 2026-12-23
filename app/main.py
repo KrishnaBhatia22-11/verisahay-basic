@@ -2,6 +2,7 @@
 
 import html
 import os
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -33,6 +34,13 @@ SECURITY_HEADERS = {
 }
 
 
+def _inline_drawing(name: str) -> str:
+    """Our own drawing as part of the page, so that style.css can move its pieces. Ids get the name in front."""
+    drawing = (WEB / "art" / f"{name}.svg").read_text(encoding="utf-8").strip()
+    drawing = re.sub(r'(\bid="|url\(#)', rf"\g<1>{name}-", drawing)
+    return drawing.replace("<svg ", '<svg class="art" aria-hidden="true" focusable="false" ', 1)
+
+
 def build_page() -> str:
     """The web page, with the footer helplines taken from contacts.py."""
     links = "".join(
@@ -40,6 +48,9 @@ def build_page() -> str:
         for c in (EMERGENCY, CYBER_FRAUD, WOMEN, CHILD)
     )
     text = (WEB / "index.html").read_text(encoding="utf-8")
+    for name, contact in (("emergency", EMERGENCY), ("cyber", CYBER_FRAUD), ("women", WOMEN), ("child", CHILD)):
+        text = text.replace(f"{{{name}}}", contact.number)
+    text = re.sub(r"<!-- art:([a-z-]+) -->", lambda found: _inline_drawing(found[1]), text)
     return text.replace("<!-- helplines -->", f"<ul>{links}</ul>")
 
 

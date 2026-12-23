@@ -8,7 +8,7 @@ const NO_ANSWER = "Bob could not answer. If anyone is in danger, call 112 now.\n
 // The first question for each picture. The danger rules and the user's words always beat the picture.
 const QUESTIONS = {
   road_accident: "Is anyone hurt? Tell me what happened on the road.\nक्या किसी को चोट लगी है? बताइए, सड़क पर क्या हुआ?",
-  medical_emergency: "Is the person awake and breathing? Tell me what is wrong.\nक्या वे होश में हैं और साँस ले रहे हैं? बताइए, क्या तकलीफ़ है?",
+  medical_emergency: "Is anyone unconscious or having trouble breathing? Tell me what is wrong.\nक्या कोई बेहोश है या किसी को साँस लेने में दिक्कत है? बताइए, क्या तकलीफ़ है?",
   violence: "Are you in a safe place right now? Tell me what happened.\nक्या आप अभी सुरक्षित जगह पर हैं? बताइए, क्या हुआ?",
   domestic_violence: "Is it safe to type right now? You can press Hide at any time.\nक्या अभी लिखना सुरक्षित है? आप कभी भी Hide दबा सकते हैं।",
   cyber_fraud: "Did you lose money or share an OTP? Tell me what happened.\nक्या पैसे कटे हैं या आपने OTP बताया है? बताइए, क्या हुआ?",
@@ -30,8 +30,22 @@ let current = null; // The running request. Hide cancels it.
 let hint = null; // The picture that was tapped.
 let opener = bob; // Gets the focus back when the chat closes.
 
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const mayMove = () => !reduced.matches && !document.body.classList.contains("still");
+
+// Plays a short CSS animation again.
+function play(element, name) {
+  element.classList.remove(name);
+  if (!mayMove()) return;
+  element.getBoundingClientRect(); // The browser notices that the class was gone.
+  element.classList.add(name);
+}
+
 function setMood(mood) {
-  $("face").src = `/static/art/bob-${mood}.svg`;
+  const picture = `/static/art/bob-${mood}.svg`;
+  if ($("face").getAttribute("src") === picture) return;
+  $("face").src = picture;
+  play($("face"), "new");
 }
 
 function add(parent, tag, text, className) {
@@ -50,20 +64,33 @@ function bubble(kind, text) {
   return box;
 }
 
+function addStep(steps, text) {
+  const item = add(steps, "li");
+  const button = add(item, "button", text);
+  button.type = "button";
+  button.setAttribute("aria-pressed", "false");
+  button.addEventListener("click", () => button.setAttribute("aria-pressed", String(item.classList.toggle("done"))));
+}
+
 function showAnswer(answer) {
   const critical = answer.urgency === "critical";
+  // First stop everything that moves, so that a critical answer is there at once.
+  document.body.classList.toggle("still", critical);
   const box = bubble(critical ? "critical" : "bob", answer.reply);
   chat.classList.toggle("calm", critical);
   setMood("reassuring");
   box.lang = LANG[answer.language] || "en";
   const steps = add(box, "ol", "", "steps");
-  for (const step of answer.steps) add(steps, "li", step);
+  for (const step of answer.steps) {
+    if (critical) add(steps, "li", step); // Plain and calm: only text.
+    else addStep(steps, step);
+  }
   for (const contact of answer.contacts) {
     const link = add(box, "a", "", "contact");
     link.lang = "en";
     if (/^\d+$/.test(contact.number)) link.href = `tel:${contact.number}`;
     add(link, "strong", contact.number);
-    if (contact.number === "112") link.classList.add("call-112");
+    link.classList.add(contact.number === "112" ? "call-112" : "helpline");
     add(link, "span", contact.name);
   }
   if (answer.next_question) add(box, "p", answer.next_question, "question");
@@ -216,3 +243,67 @@ chatForm.addEventListener("submit", (event) => {
   event.preventDefault();
   sendMessage($("message").value.trim());
 });
+
+$("message").addEventListener("input", () => { if (!current) setMood("listening"); });
+
+// ---------- Moving pictures ----------
+// Only extras. If anything here fails, the page and the chat still work.
+
+const hero = $("hero"), say = $("say"), cover = document.querySelector(".cover");
+const eyes = hero.querySelector(".look");
+const tagline = say.textContent;
+const lines = hero.dataset.lines.split("|");
+let nextLine = 0;
+let sayTimer = 0;
+setTimeout(() => document.body.classList.add("opened"), 1600);
+
+function speak(text) {
+  say.textContent = text;
+  say.lang = /ya|kuch/.test(text) ? "hi-Latn" : "en";
+  play(say, "new");
+}
+hero.addEventListener("click", () => {
+  document.body.classList.add("opened");
+  play(hero, "jumps");
+  speak(lines[nextLine]);
+  nextLine = (nextLine + 1) % lines.length;
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => speak(tagline), 6000);
+});
+
+setInterval(() => { if (!document.hidden && !cover.classList.contains("away")) play(hero, "blinks"); }, 4300);
+
+let mouse = null;
+document.addEventListener("pointermove", (event) => {
+  if (event.pointerType !== "mouse" || cover.classList.contains("away")) return;
+  if (!mouse) {
+    requestAnimationFrame(() => {
+      const box = hero.getBoundingClientRect();
+      const x = mouse.x - box.left - box.width / 2, y = mouse.y - box.top - box.height * 0.45;
+      const far = Math.max(Math.hypot(x, y), 90);
+      eyes.style.transform = mayMove() ? `translate(${(6 * x / far).toFixed(1)}px, ${(4 * y / far).toFixed(1)}px)` : "";
+      mouse = null;
+    });
+  }
+  mouse = { x: event.clientX, y: event.clientY };
+}, { passive: true });
+
+document.addEventListener("visibilitychange", () => document.body.classList.toggle("paused", document.hidden));
+new IntersectionObserver(([shown]) => cover.classList.toggle("away", !shown.isIntersecting)).observe(cover);
+
+// Panels appear while scrolling. Only the observer itself hides them, so they can never stay hidden without it.
+const noHover = matchMedia("(hover: none)");
+const reveal = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) {
+      // A panel that is partly on the screen stays, so there is never an empty space.
+      if (mayMove() && target.getBoundingClientRect().top > innerHeight) target.classList.add("soon");
+      continue;
+    }
+    target.classList.remove("soon");
+    reveal.unobserve(target);
+    // A touch screen has no hover, so the scene plays when the panel appears.
+    if (noHover.matches && target.matches(".topic")) play(target, "play");
+  }
+}, { rootMargin: "0px 0px -8% 0px" });
+for (const panel of document.querySelectorAll(".topic, .strip li")) reveal.observe(panel);

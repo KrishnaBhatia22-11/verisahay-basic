@@ -16,10 +16,20 @@
   <div id="page">
   <main>
     <section class="cover">
-      <img class="street" src="/static/art/street.svg" alt="">
-      <h1>VERISAHAY</h1>
-      <p class="caption" lang="hi-Latn">Jab kuch ho jaye... Bob ko batao!</p>
-      <img class="hero" src="/static/art/bob-hero.svg" alt="Bob, a small round blue robot, waves from a sunny street">
+      <div class="scene">
+        <img class="street" src="/static/art/street.svg" alt="">
+        <img class="cloud" src="/static/art/cloud.svg" alt="">
+        <img class="cloud far" src="/static/art/cloud.svg" alt="">
+        <img class="walker" src="/static/art/walker.svg" alt="">
+        <img class="walker lady" src="/static/art/lady.svg" alt="">
+        <img class="rickshaw" src="/static/art/rickshaw.svg" alt="">
+      </div>
+      <div class="sheet"></div><div class="sheet"></div><div class="sheet"></div>
+      <h1 aria-label="VERISAHAY"><span aria-hidden="true">V</span><span aria-hidden="true">E</span><span aria-hidden="true">R</span><span aria-hidden="true">I</span><span aria-hidden="true">S</span><span aria-hidden="true">A</span><span aria-hidden="true">H</span><span aria-hidden="true">A</span><span aria-hidden="true">Y</span></h1>
+      <p id="say" class="caption" lang="hi-Latn" aria-live="polite">Jab kuch ho jaye... Bob ko batao!</p>
+      <button id="hero" class="hero" type="button" aria-label="Bob, a small round blue robot, waves from a sunny street. Tap for a tip" data-lines="Save {cyber} for cyber fraud!|Real emergency? Call {emergency} first, not me!|Never share your OTP with anyone!|Hindi, English ya Hinglish? Sab chalega!|{women} is for women. {child} is for children.">
+        <!-- art:bob-hero -->
+      </button>
       <div class="actions">
         <button id="start" class="primary" type="button">Talk to Bob</button>
         <a class="call-button" href="tel:112">Call 112</a>
@@ -30,19 +40,19 @@
     <p>Tap a picture, or tell Bob in English, Hindi or Hinglish. You get safe steps and helplines.</p>
     <div class="topics">
       <button type="button" class="topic" data-hint="road_accident">
-        <img src="/static/art/road.svg" alt="" width="400" height="290"><span class="caption">Road accident</span>
+        <!-- art:road --><span class="caption">Road accident</span>
       </button>
       <button type="button" class="topic" data-hint="medical_emergency">
-        <img src="/static/art/medical.svg" alt="" width="400" height="290"><span class="caption">Medical emergency</span>
+        <!-- art:medical --><span class="caption">Medical emergency</span>
       </button>
       <button type="button" class="topic" data-hint="violence">
-        <img src="/static/art/violence.svg" alt="" width="400" height="290"><span class="caption">Violence</span>
+        <!-- art:violence --><span class="caption">Violence</span>
       </button>
       <button type="button" class="topic" data-hint="domestic_violence">
-        <img src="/static/art/home.svg" alt="" width="400" height="290"><span class="caption" lang="hi-Latn">Ghar par safe nahi hoon</span>
+        <!-- art:home --><span class="caption" lang="hi-Latn">Ghar par safe nahi hoon</span>
       </button>
       <button type="button" class="topic" data-hint="cyber_fraud">
-        <img src="/static/art/cyber.svg" alt="" width="400" height="290"><span class="caption">Cyber fraud</span>
+        <!-- art:cyber --><span class="caption">Cyber fraud</span>
       </button>
     </div>
 

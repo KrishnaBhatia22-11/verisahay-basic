@@ -46,6 +46,11 @@ def group(content, x=0, y=0, scale=1, flip=False, rotate=0):
     return f'<g transform="translate({x} {y}) rotate({rotate}) scale({sx} {scale})">{content}</g>'
 
 
+def part(name, content):
+    """A piece that style.css can move when the drawing is inside the page."""
+    return f'<g class="{name}">{content}</g>'
+
+
 def dots(name, colour, gap=11, radius=2.4):
     """A halftone pattern, as in printed comics."""
     half = gap / 2
@@ -73,7 +78,7 @@ def bob_head(mood="happy"):
     ]
     line = f'fill="none" stroke="{light}" stroke-width="4" stroke-linecap="round"'
     if mood == "happy":
-        parts += [f'<ellipse cx="38" cy="53" rx="5" ry="6" fill="{light}"/><ellipse cx="62" cy="53" rx="5" ry="6" fill="{light}"/>',
+        parts += [part("look", part("lids", f'<ellipse cx="38" cy="53" rx="5" ry="6" fill="{light}"/><ellipse cx="62" cy="53" rx="5" ry="6" fill="{light}"/>')),
                   f'<path {line} d="M41 64Q50 71 59 64"/>']
     elif mood == "listening":
         parts += [f'<circle cx="38" cy="54" r="7" fill="{light}"/><circle cx="62" cy="54" r="7" fill="{light}"/>',
@@ -96,7 +101,8 @@ def bob(x, y, scale=1.0, mood="happy", left=None, right=None, feet=True):
                   shape("ellipse", YELLOW, 4, cx=34, cy=108, rx=12, ry=6), shape("ellipse", YELLOW, 4, cx=66, cy=108, rx=12, ry=6)]
     for hand, shoulder in ((left, (18, 74)), (right, (82, 74))):
         if hand:
-            parts += [limb([shoulder, *hand], DEEP_SKY, 8), circle(*hand[-1], 7, YELLOW)]
+            arm = limb([shoulder, *hand], DEEP_SKY, 8) + circle(*hand[-1], 7, YELLOW)
+            parts.append(part("wave", arm) if hand is left else arm)
     return group("".join(parts) + bob_head(mood), x - 50 * scale, y - 114 * scale, scale)
 
 
@@ -155,7 +161,10 @@ def plant(x, y, scale=1.0):
         path("M0 -24Q-22 -40 -20 -62Q-2 -54 0 -30Q2 -62 22 -66Q26 -40 0 -24Z", GREEN) + path("M-18 -26H18L13 0H-13Z", YELLOW), x, y, scale)
 
 
-PATTERNS = dots("sky", "#a9def5") + dots("leaf", "#58a83a", 10, 2) + dots("sand", "#eecb7a") + dots("yellow", "#f2bb1d") + dots("wall", "#b7dfa0") + dots("grey", "#b5b0a4")
+PATTERNS = {
+    "sky": dots("sky", "#a9def5"), "leaf": dots("leaf", "#58a83a", 10, 2), "sand": dots("sand", "#eecb7a"),
+    "yellow": dots("yellow", "#f2bb1d"), "wall": dots("wall", "#b7dfa0"), "grey": dots("grey", "#b5b0a4"),
+}
 
 
 def svg(width, height, content, clip=None):
@@ -165,7 +174,7 @@ def svg(width, height, content, clip=None):
         # A slightly uneven frame, as if drawn by hand.
         extra = f'<clipPath id="frame"><path d="{clip}"/></clipPath>'
         inner = f'<g clip-path="url(#frame)">{content}</g>' + path(clip, width=8)
-    used = PATTERNS if "url(#" in content else ""
+    used = "".join(pattern for name, pattern in PATTERNS.items() if f"url(#{name})" in content)
     defs = f"<defs>{used}{extra}</defs>" if used or extra else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}">'
             f"{defs}{inner}</svg>\n")
@@ -190,7 +199,7 @@ def road():
                     [[(186, 226), (184, 256)], [(212, 224), (214, 256)]], SKIN_C, GREEN, INK, hair="bun", face=8)
     return (fill(0, 0, 400, 180, PALE_SKY, "sky") + sun(338, 56, 20) + cloud(190, 50, 0.7) + fill(0, 176, 400, 114, GREY, "grey")
             + path("M0 176H400") + path("M10 268H60M96 268H146", width=6).replace(INK, WHITE)
-            + group(ambulance, 26, 124, 1.05)
+            + part("arrive", group(ambulance, 26, 124, 1.05))
             + path("M226 238H350V262H226Z", SAND) + seated + helper + bob(357, 264, 0.52, "reassuring", left=[(2, 62), (-8, 44)]))
 
 
@@ -204,12 +213,13 @@ def medical():
     window = rect(28, 34, 92, 84, PALE_SKY) + sun(98, 58, 13, False) + path("M74 34V118M28 78H120", width=3) + rect(20, 116, 108, 10, WHITE)
     return (fill(0, 0, 400, 236, PALE_GREEN, "wall") + fill(0, 236, 400, 54, SAND) + path("M0 236H400") + window
             + rect(320, 150, 72, 8, "#c98d52") + path("M330 158V236M378 158V236", width=6)
-            + lying + resting + carer + blanket + limb([(206, 198), (234, 204)], WHITE, 11) + circle(240, 204, 7, SKIN_B) + circle(248, 199, 7, SKIN_C) + phone(281, 92, 12) + circle(284, 103, 6, SKIN_C, 3)
+            + lying + resting + carer + blanket + limb([(206, 198), (234, 204)], WHITE, 11) + circle(240, 204, 7, SKIN_B) + circle(248, 199, 7, SKIN_C) + part("ring", phone(281, 92, 12)) + circle(284, 103, 6, SKIN_C, 3)
+            + part("rings", path("M298 74Q306 84 303 97M308 66Q320 82 315 103"))
             + bob(351, 151, 0.56, "reassuring"))
 
 
 def violence():
-    door = (path("M232 60H350V256H232Z", YELLOW) + path("M232 60H350V256H232Z", "url(#yellow)", 0) + path("M350 60L386 80V268L350 256Z", WHITE) + circle(360, 168, 4, YELLOW, 3)
+    door = (path("M232 60H350V256H232Z", YELLOW) + path("M232 60H350V256H232Z", "url(#yellow)", 0) + part("leaf", path("M350 60L386 80V268L350 256Z", WHITE) + circle(360, 168, 4, YELLOW, 3))
             + path("M214 60H366L354 32H226Z", GREEN) + path("M252 32L246 60M290 32V60M328 32L334 60", width=3))
     first = person((132, 108), (134, 146), (136, 194), [[(108, 166), (100, 192)], [(160, 164), (176, 160)]],
                    [[(122, 226), (108, 256)], [(152, 224), (160, 256)]], SKIN_B, SKY, NAVY, hair="long", face=10)
@@ -217,6 +227,7 @@ def violence():
                     [[(182, 226), (172, 256)], [(212, 224), (222, 256)]], SKIN_C, WHITE, DEEP_GREEN, hair="bun", face=10)
     return (fill(0, 0, 400, 200, PALE_SKY, "sky") + cloud(80, 52, 0.8) + rect(204, 12, 210, 246, SAND) + rect(206, 14, 206, 242, "url(#sand)", 0)
             + door + tree(36, 214, 0.9) + fill(0, 200, 204, 60, PALE_GREEN) + path("M0 200H204") + fill(0, 256, 400, 34, PALE_GREEN) + path("M204 256H400") + path("M232 258L196 288H372L350 258Z", YELLOW, 3)
+            + '<g class="closed-door" opacity="0">' + path("M232 60H350V256H232Z", WHITE) + path("M250 82H332V142H250ZM250 162H332V236H250Z", width=3) + circle(244, 160, 4, YELLOW, 3) + "</g>"
             + first + second + bob(306, 252, 0.72, "happy", left=[(4, 62), (-6, 40)], right=[(98, 86)]))
 
 
@@ -224,14 +235,16 @@ def home():
     door = (rect(136, 50, 124, 206, NAVY) + rect(148, 62, 100, 194, "#fff0c2") + path("M136 50L92 70V270L136 256Z", GREEN) + path("M126 78L104 88V150L126 144ZM126 166L104 172V240L126 232Z", width=3)
             + circle(102, 164, 4, YELLOW, 3))
     neighbour = person((200, 112), (200, 150), (200, 200), [[(172, 176), (166, 204)], [(228, 172), (258, 156)]],
-                       [[(190, 226), (188, 250)], [(210, 226), (214, 250)]], SKIN_C, YELLOW, DEEP_SKY, hair="bun", hair_colour=HAIR_GREY, face=8)
+                       [[(190, 226), (188, 250)], [(210, 226), (214, 250)]], SKIN_C, YELLOW, DEEP_SKY, hair="bun", hair_colour=HAIR_GREY, face=8, front_arm=False)
+    neighbour += part("greet", limb([(200, 150), (228, 172), (258, 156)], YELLOW, 13) + circle(258, 156, 7.5, SKIN_C))
     return (fill(0, 0, 400, 256, "#fbe6b6") + fill(0, 256, 400, 34, GREY) + path("M0 256H400") + rect(290, 72, 74, 74, PALE_SKY) + path("M327 72V146M290 109H364", width=3) + rect(282, 144, 90, 10, WHITE)
             + door + neighbour + path("M130 262H266L278 280H118Z", GREEN, 3) + plant(60, 262, 1.1) + bob(326, 264, 0.6, "reassuring", left=[(6, 62), (-6, 46)], right=[(98, 86)]))
 
 
 def cyber():
     big_phone = (rect(136, 22, 128, 246, NAVY, 6, 18) + rect(148, 44, 104, 196, WHITE, 4, 6) + rect(149, 45, 102, 194, "url(#sky)", 0, 6) + circle(200, 254, 5, WHITE, 3))
-    lock = path("M176 134V112Q176 86 200 86T224 112V134", width=20) + path("M176 134V112Q176 86 200 86T224 112V134", width=11).replace(INK, GREY) + rect(162, 132, 76, 62, YELLOW, 5, 8) + circle(200, 156, 8, INK, 0) + path("M200 158V174", width=8)
+    shackle = "M176 140V112Q176 86 200 86T224 112V140"
+    lock = part("shackle", path(shackle, width=20) + path(shackle, width=11).replace(INK, GREY)) + rect(162, 132, 76, 62, YELLOW, 5, 8) + circle(200, 156, 8, INK, 0) + path("M200 158V174", width=8)
     woman = person((66, 98), (72, 136), (66, 192), [[(96, 154), (132, 144)], [(100, 172), (152, 168)]],
                    [[(56, 226), (50, 256)], [(80, 224), (86, 256)]], SKIN_B, GREEN, NAVY, hair="long", face=10)
     return (fill(0, 0, 400, 256, "#ffe48a", "yellow") + fill(0, 256, 400, 34, WHITE) + path("M0 256H400") + big_phone + lock + woman
@@ -266,19 +279,30 @@ def steps():
 
 
 def street():
+    """The part that stands still. The pieces that move are drawn below, one file each."""
+
     def shop(x, w, top, wall, awning, floors):
         windows = "".join(rect(x + 22 + i * 58, top + 26 + f * 70, 34, 42, PALE_SKY) for f in range(floors) for i in range(int((w - 24) // 58)))
         stripes = "".join(path(f"M{x + i * w / 6} 372H{x + (i + 1) * w / 6}V398Q{x + (i + 0.5) * w / 6} 412 {x + i * w / 6} 398Z", awning if i % 2 else WHITE) for i in range(6))
         return rect(x, top, w, 470 - top, wall) + rect(x - 8, top - 12, w + 16, 14, WHITE) + windows + rect(x + 16, 404, w * 0.45, 66, NAVY) + rect(x + w * 0.62, 400, w * 0.24, 70, WHITE) + stripes
 
-    rickshaw = (path("M0 -78Q4 -100 30 -100H92Q112 -98 122 -62L132 -30V0H0Z", YELLOW) + path("M-2 -40H132V0H0Z", GREEN) + path("M20 -86H56V-42H20ZM68 -86H90Q100 -84 106 -62L110 -42H68Z", PALE_SKY)
-                + circle(26, 4, 17, NAVY) + circle(26, 4, 5, WHITE, 3) + circle(112, 4, 17, NAVY) + circle(112, 4, 5, WHITE, 3) + circle(134, -26, 6, WHITE, 3))
-    walker = person((330, 372), (330, 410), (330, 462), [[(310, 436), (304, 462)], [(352, 434), (370, 410)]], [[(320, 494), (312, 522)], [(342, 494), (350, 522)]], SKIN_B, WHITE, NAVY, face=8)
-    lady = person((880, 372), (880, 410), (880, 462), [[(858, 436), (840, 414)], [(900, 436), (904, 462)]], [[(870, 494), (866, 522)], [(892, 494), (896, 522)]], SKIN_C, GREEN, DEEP_SKY, hair="long", face=-8)
-    return (fill(0, 0, 1200, 470, SKY, "sky") + sun(1040, 92, 44) + cloud(170, 96, 1.3) + cloud(905, 150, 0.9)
+    return (fill(0, 0, 1200, 470, SKY, "sky") + sun(1040, 92, 44)
             + shop(20, 270, 210, SAND, GREEN, 2) + shop(310, 200, 270, PALE_GREEN, YELLOW, 1) + shop(700, 230, 236, "#ffe9a8", SKY, 1) + shop(950, 240, 190, PALE_SKY, GREEN, 2)
-            + fill(0, 470, 1200, 90, GREY, "grey") + path("M0 470H1200") + path("M40 536H140M220 536H320M400 536H500M700 536H800M880 536H980M1060 536H1160", width=8).replace(INK, WHITE)
-            + group(rickshaw, 970, 524, 0.98) + walker + lady)
+            + fill(0, 470, 1200, 90, GREY, "grey") + path("M0 470H1200") + path("M40 536H140M220 536H320M400 536H500M700 536H800M880 536H980M1060 536H1160", width=8).replace(INK, WHITE))
+
+
+def rickshaw():
+    body = (path("M0 -78Q4 -100 30 -100H92Q112 -98 122 -62L132 -30V0H0Z", YELLOW) + path("M-2 -40H132V0H0Z", GREEN) + path("M20 -86H56V-42H20ZM68 -86H90Q100 -84 106 -62L110 -42H68Z", PALE_SKY)
+                + circle(26, 4, 17, NAVY) + circle(26, 4, 5, WHITE, 3) + circle(112, 4, 17, NAVY) + circle(112, 4, 5, WHITE, 3) + circle(134, -26, 6, WHITE, 3))
+    return group(body, 5, 106)
+
+
+def walker():
+    return group(person((330, 372), (330, 410), (330, 462), [[(310, 436), (304, 462)], [(352, 434), (370, 410)]], [[(320, 494), (312, 522)], [(342, 494), (350, 522)]], SKIN_B, WHITE, NAVY, face=8), -285, -338)
+
+
+def lady():
+    return group(person((880, 372), (880, 410), (880, 462), [[(858, 436), (840, 414)], [(900, 436), (904, 462)]], [[(870, 494), (866, 522)], [(892, 494), (896, 522)]], SKIN_C, GREEN, DEEP_SKY, hair="long", face=-8), -825, -338)
 
 
 FRAMES = {
@@ -293,6 +317,10 @@ def main():
     art = {f"bob-{mood}": svg(100, 100, bob_head(mood)) for mood in ("happy", "listening", "checking", "reassuring")}
     art["bob-hero"] = svg(150, 130, group(bob(75, 122, 1, "happy", left=[(-4, 50), (-10, 26)], right=[(104, 88), (92, 98)])))
     art["street"] = svg(1200, 560, street())
+    art["cloud"] = svg(124, 56, cloud(64, 38))
+    art["rickshaw"] = svg(152, 134, rickshaw())
+    art["walker"] = svg(100, 196, walker())
+    art["lady"] = svg(100, 196, lady())
     for draw in (road, medical, violence, home, cyber):
         art[draw.__name__] = svg(400, 290, draw(), FRAMES[draw.__name__])
     for draw in (tell, check, steps):
