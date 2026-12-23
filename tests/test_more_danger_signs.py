@@ -36,7 +36,9 @@ CASES = [(sign, message) for sign, messages in SIGNS.items() for message in mess
 
 
 def is_medical(result, message):
-    fixed = REPLIES["medical_emergency"][core.detect_language(message)]
+    # The same medical guide, in the words for the user, for someone else, or for both. tests/test_who.py checks which one.
+    assert result.guide in core.MEDICAL_REPLY.values()
+    fixed = REPLIES[result.guide][core.detect_language(message)]
     return (result.incident_type, result.urgency, result.checked_by, result.reply, result.steps, result.contacts[0].number) == (
         "medical_emergency", "critical", "fixed_steps", fixed.text, list(fixed.steps), "112")
 

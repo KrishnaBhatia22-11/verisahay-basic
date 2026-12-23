@@ -34,6 +34,8 @@ class PublicModeError(RuntimeError):
 class DailyLimit(Exception):
     """No AI answers are left today."""
 
+    reason_code = "daily_limit"
+
 
 class Window:
     """Counts events for each client in a sliding time window."""

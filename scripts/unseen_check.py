@@ -14,16 +14,15 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from app import core
-from app.replies import REPLIES
 
 CASES = json.loads((ROOT / "tests" / "unseen_messages.json").read_text(encoding="utf-8"))
 
 
 def guide_of(result: core.ChatResult) -> str:
-    for key, by_language in REPLIES.items():
-        if by_language[result.language].text == result.reply:
-            return "none" if key in ("unknown", "no_guide") else key
-    return "none"  # Only "call 112 now", without a claim about what happened.
+    if result.guide in ("unknown", "no_guide"):
+        return "none"
+    # The same guide, in the words for the user themselves or for both.
+    return "medical_emergency" if result.guide in ("medical_self", "medical_unclear") else result.guide
 
 
 def grade(case: dict, result: core.ChatResult) -> str:

@@ -21,7 +21,7 @@ OPEN = {
 }
 MESSAGES = {
     "road_accident": {"english": "my car hit a pole", "hinglish": "gaadi ki takkar ho gayi", "hindi": "कार की टक्कर हो गई"},
-    "medical_emergency": {"english": "I have a fever", "hinglish": "mujhe bukhar hai", "hindi": "मुझे बुखार है"},
+    "medical_emergency": {"english": "my mother has a fever", "hinglish": "meri maa ko bukhar hai", "hindi": "मेरी माँ को बुखार है"},
     "cyber_fraud": {"english": "I shared my OTP", "hinglish": "mere paise kat gaye", "hindi": "मेरे पैसे कट गए"},
     "violence": {"english": "a man is threatening me", "hinglish": "ek aadmi dhamki de raha hai", "hindi": "एक आदमी धमकी दे रहा है"},
     "domestic_violence": {"english": "my husband beats me", "hinglish": "mere pati mujhe maarte hain", "hindi": "मेरे पति मुझे मारते हैं"},

@@ -95,7 +95,7 @@ def test_guidance_is_the_same_as_the_api(public):
 
 def test_language_can_be_chosen(public):
     result = call(public.url, "incident_get_guidance", {"message": "I am bleeding", "language": "hindi"})
-    assert result.structured_content["reply"] == REPLIES["medical_emergency"]["hindi"].text
+    assert result.structured_content["reply"] == REPLIES["medical_self"]["hindi"].text
     assert result.structured_content["language"] == "hindi"
 
 

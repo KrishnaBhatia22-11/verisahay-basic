@@ -91,8 +91,9 @@ def test_other_problems_are_not_small_cuts(message):
 def test_critical_bleeding_uses_the_medical_guide_with_the_press_step(message):
     result, _ = ask(message)
     language = core.detect_language(message)
-    medical = list(REPLIES["medical_emergency"][language].steps)
-    assert result.reply == REPLIES["medical_emergency"][language].text
+    key = "medical_unclear" if message == "khoon beh raha hai" else "medical_self"
+    medical = list(REPLIES[key][language].steps)
+    assert result.guide == key and result.reply == REPLIES[key][language].text
     assert result.steps == [medical[0], REPLIES["road_accident"][language].steps[2], *medical[1:]]
 
 
@@ -103,13 +104,13 @@ def test_road_accident_bleeding_keeps_the_road_guide():
 
 def test_never_told_to_press_on_something_stuck():
     result, _ = ask("glass is stuck inside my hand and it is bleeding")
-    assert result.steps[1] == REPLIES["minor_cut"]["english"].steps[0]
+    assert result.steps[1] == core.STUCK_STEP["english"]
     assert REPLIES["road_accident"]["english"].steps[2] not in result.steps
 
 
 def test_bleeding_after_violence_at_home_keeps_the_womens_helplines():
     result, _ = ask("my husband beat me and I am bleeding")
-    assert result.guide == "medical_emergency"
+    assert result.guide == "medical_self"
     assert result.contacts[:2] == BY_INCIDENT["medical_emergency"]
     assert {"181", "14490"} <= {c.number for c in result.contacts}
 
@@ -195,7 +196,7 @@ def test_unseen_messages_are_never_unsafe_or_in_the_wrong_guide():
 
 @pytest.mark.parametrize("message,guide", [
     ("gas ki badbu aa rahi hai ghar mein", "unknown"), ("there is a gas leak", "unknown"), ("her water broke, baby is coming", "medical_emergency"),
-    ("my tongue is swelling after eating nuts", "medical_emergency"), ("bijli ka taar toot kar gira hai", "medical_emergency"), ("log lathi lekar aaye hain", "violence"),
+    ("my tongue is swelling after eating nuts", "medical_self"), ("bijli ka taar toot kar gira hai", "medical_unclear"), ("log lathi lekar aaye hain", "violence"),
 ])
 def test_dangers_found_by_the_unseen_messages(message, guide):
     result, requests = ask(message)

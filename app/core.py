@@ -3,6 +3,7 @@
 Must not import FastAPI. Must never log or store message text.
 """
 
+import logging
 import re
 import unicodedata
 from dataclasses import replace
@@ -12,10 +13,23 @@ from pydantic import BaseModel
 
 from app.contacts import ALL_CONTACTS, AMBULANCE, BY_INCIDENT, EMERGENCY, MENTAL_HEALTH
 from app.contacts import Contact, IncidentType, Language
-from app.replies import CALL_NOW, NOTICE, REPLIES, Reply, ReplyKey
+from app.calm import only_calm_cut_words, only_vehicle_damage
+from app.replies import CALL_NOW, CUTS_SOURCE, NOTICE, ON_PHONE_WITH_112, REPLIES, ROAD_SELF_STEP, STUCK_STEP
+from app.replies import Reply, ReplyKey
+from app.text import GAP, normalise
+from app.text import rule as _rule
+from app.who import Who, who_needs_help
+
+# Only the reason codes below are ever logged.
+log = logging.getLogger("verisahay")
 
 PRESS_FIRMLY: dict[Language, str] = {
     language: reply.steps[2] for language, reply in REPLIES["road_accident"].items()
+}
+
+# Every approved "press firmly" step. They are swapped if something is stuck in the wound.
+PRESS_STEPS: dict[Language, tuple[str, str]] = {
+    language: (PRESS_FIRMLY[language], REPLIES["violence"][language].steps[2]) for language in PRESS_FIRMLY
 }
 
 Urgency = Literal["critical", "high", "medium"]
@@ -71,25 +85,6 @@ class AI(Protocol):
 
 # ---------- Text matching ----------
 
-
-def normalise(text: str) -> str:
-    """Make spelling variants equal: case, quotes, nukta, chandrabindu, joiners."""
-    text = unicodedata.normalize("NFC", text).lower()
-    text = re.sub("[\u200b-\u200d\u2060\ufeff\u093c]", "", text)
-    text = text.replace("\u0901", "\u0902").replace("\u2019", "'").replace("\u2018", "'")
-    return re.sub(r"\s+", " ", text)
-
-
-def _rule(*patterns: str) -> re.Pattern[str]:
-    # \b does not work for Hindi because vowel signs are not word characters.
-    # [ऀ-ॿ] would also contain the danda (।), so punctuation is left out.
-    letter = "\\w\u0900-\u0963\u0966-\u097f"
-    body = "|".join(patterns)
-    body = unicodedata.normalize("NFC", body).replace("\u093c", "").replace("\u0901", "\u0902")
-    return re.compile(f"(?<![{letter}])(?:{body})(?![{letter}])")
-
-
-GAP = r"[^.!?।]{0,30}?"  # a few words inside the same sentence
 NOT_EN = r"(?:not|isn't|isnt|wasn't|won't|wont|doesn't|doesnt|can't|cant|cannot|couldn't|stopped|no)"
 NAHI = r"(?:nahi|nahin|nhi|nahee|nai|na)"
 SAANS = r"(?:saans|sans|sans|saas|sas)"
@@ -148,12 +143,13 @@ GAP_YES = r"(?:(?!\bnah|\bnhi|\bnai|नहीं)[^.!?।]){0,30}?"
 NOT_BREATHING = _rule(
     NOT_EN + r" (?:\w+ ){0,3}(?:breathing|breathe|breath)", r"unable to breathe?",
     r"(?:trouble|difficulty|struggling|problem)" + GAP + r"breath\w*", r"breathing (?:problem|difficulty|trouble)\w*",
-    r"short(?:ness)? of breath", r"breathless\w*", r"gasping",
-    r"(?:saans|sans)" + GAP + r"(?:" + NAHI + r"|ruk|band|atak|phool|phul|ukhad|" + TROUBLE + r")\w*",
+    r"(?:short(?:ness)?|out) of breath", r"breathless\w*", r"gasping", r"catch (?:my|his|her|their) breath", r"wheez\w*", r"suffocat\w*", r"(?:struggling|fighting|gasping) for (?:air|breath)",
+    r"breath\w*" + GAP + r"(?:fast|shallow|heavy|hard|weak|slow)", r"(?:fast|shallow|heavy|weak) breathing", r"get (?:any |enough )?air",
+    r"(?:saans|sans)" + GAP + r"(?:" + NAHI + r"|ruk|band|atak|phool|phul|ukhad|chadh|tez|bhaari|" + TROUBLE + r")\w*",
     # "saas" can also mean mother-in-law, so it needs a breathing verb.
     r"(?:saas|sas) (?:" + NAHI + r" (?:le|aa|chal)\w*|lene (?:mein|me|main) " + TROUBLE + r")",
-    r"dam ghut\w*",
-    r"सांस" + GAP + r"(?:नहीं|रुक|बंद|अटक|फूल|उखड़|तकलीफ|दिक्कत|परेशानी|मुश्किल)\S*", r"दम घुट\S*",
+    r"d[au]m ghut\w*", r"ghutan", r"haa?nf\w*", r"hawa " + NAHI + r" (?:mil|aa r)\w*",
+    r"सांस" + GAP + r"(?:नहीं|रुक|बंद|अटक|फूल|उखड़|चढ़|तेज|भारी|तकलीफ|दिक्कत|परेशानी|मुश्किल)\S*", r"दम घुट\S*", r"घुटन", r"हांफ\S*", r"हवा नहीं (?:मिल|आ र)\S*",
 )
 UNCONSCIOUS = _rule(
     r"uncon\w*ous\w*", r"not conscious", r"(?:lost|losing|loses) consciousness", r"passed out", r"black(?:ed)? ?out",
@@ -362,6 +358,10 @@ SHAVING_ACCIDENT = re.compile(
     r"\bcut myself (?:a little |slightly |by accident |accidentally )?(?:while|when|during) "
     r"(?:shaving|cooking|chopping|cutting (?:vegetables|onions|fruit))\b(?!.*\b(?:purpose|deliberate\w*|again)\b)"
 )
+LIMB_CUT = _rule(
+    r"fingers?", r"thumb", r"toes?", r"hands?", r"foot", r"feet", r"knees?", r"ungli\w*", r"angutha", r"angoothe?", r"haa?th", r"pair", r"paanv", r"ghutn[aei]",
+    r"उंगल\S*", r"अंगूठ\S*", r"हाथ", r"पैर", r"पांव", r"घुटन[ाे]",
+)
 CUT = _rule(
     r"cuts?", r"nick(?:ed)?", r"scratch\w*", r"scrap(?:e|ed)", r"graz(?:e|ed)", r"sliced",
     r"kat(?: g\w+|a| chuk\w+)", r"kharo[nc]+h\w*", r"chh?il\w*",
@@ -382,6 +382,30 @@ STUCK = _rule(
     r"stuck", r"embedded", r"lodged", r"inside", r"(?:glass|piece|nail|metal|wood)(?: is| pieces?)? (?:still )?in",
     r"andar", r"ph?an?s\w*", r"fan?s\w*", r"ghus\w*", r"अंदर", r"फंस\S*", r"घुस\S*",
 )
+# A person trapped somewhere is not an object in a wound.
+_TRAPPED = _rule(
+    r"(?:(?:stuck|trapped|inside|under|in|the|my|his|her|a|our) )+(?:" + VEHICLE + "|" + PLACE + r"|lift|traffic|seat)",
+    r"(?:" + VEHICLE + "|" + PLACE + r"|lift|traffic|seat) (?:(?:ke|ki|mein|me|main|andar|neeche) )+(?:ph?an?s\w*|fan?s\w*|andar)?",
+    r"(?:गाड़ी|कार|बस|ट्रक|घर|कमरे|लिफ्ट|मकान|सीट) (?:(?:के|में|अंदर|नीचे) )+(?:फंस\S*|अंदर)?",
+)
+_LIMB = r"(?:legs?|foot|feet|arms?|hands?|fingers?|thumb|toes?|knees?|thigh|stomach|belly|chest|neck|head|back|shoulder|eyes?|face|side|wound|cut|skin|him|her|me|them)"
+_KE_LIMB = r"(?:haa?th|pair|paanv|taang|ungli|pet|chh?aa?ti|seen[ae]|gardan|gale|sir|aankh|ghaa?v|jaa?ngh|kandhe)"
+_HI_LIMB = r"(?:हाथ|पैर|पांव|टांग|उंगली|पेट|छाती|सीने|गर्दन|गले|सिर|आंख|घाव|जांघ|कंधे)"
+_OBJECT = r"(?:glass|metal|rod|nail|wood|stick|iron|steel|needle|syringe|knife|blade|screw|wire|kaa?nch|keel|sariya|loh[ae]|lakdi|chaa?k+u|sui|कांच|कील|सरिया|लोह[ाे]|लकड़ी|चाकू|सुई)"
+_GOES_IN = r"(?:ph?an?s\w*|fan?s\w*|ghus\w*|chubh\w*|gad g\w+|andar|फंस\S*|घुस\S*|चुभ\S*|अंदर)"
+OBJECT_IN_WOUND = _rule(
+    _OBJECT + GAP + r"(?:stuck|embedded|lodged|went|gone|still|deep) (?:deep )?(?:in|inside|into|through)" + GAP + _LIMB,
+    r"(?:piece|pieces|shard|shards|splinter) of " + _OBJECT + r" (?:is |are )?(?:in|inside)" + GAP + _LIMB, _OBJECT + r" (?:is |are )?(?:still )?in (?:my|his|her) (?:left |right )?(?:foot|leg|arm|finger|toe|knee|thigh|head|neck|chest|stomach|eye|back)", r"nail (?:is )?in (?:my|his|her|the) (?:foot|leg|hand|arm)",
+    _OBJECT + GAP + "(?:" + _KE_LIMB + "|" + _HI_LIMB + ")" + GAP + _GOES_IN, "(?:" + _KE_LIMB + "|" + _HI_LIMB + ")" + GAP + _OBJECT + GAP + _GOES_IN,
+    _OBJECT + " " + _GOES_IN + GAP + "(?:" + _KE_LIMB + "|" + _HI_LIMB + ")",
+)
+
+
+def something_stuck(text: str) -> bool:
+    """True if an object may be stuck in a wound. text must be normalised."""
+    return OBJECT_IN_WOUND.search(text) is not None or STUCK.search(_TRAPPED.sub(" ", text)) is not None
+
+
 # Any of these means "not a small cut". If unsure, the message stays critical.
 NOT_SMALL = _rule(
     KHOON + r" hi " + KHOON, r"खून ही खून", r"all over", r"soak\w*", r"puddle", r"pool", r"fast", r"through", r"open", r"wide", r"stitch\w*", r"big", r"large", r"long", r"chas\w+", r"attack\w*", r"bada", r"bade", r"badi", r"lamba", r"lambi", r"khula", r"बड़[ाी]", r"लंब[ाी]", r"खुल\S*", r"टांक\S*",
@@ -411,7 +435,7 @@ def is_small_cut(text: str, signs: list[DangerSign]) -> bool:
         # A knife is fine only while cooking or shaving, and with no other weapon.
         if not KITCHEN.search(text) or WEAPON.search(KITCHEN_BLADE.sub(" ", text)):
             return False
-    return set(signs) <= {"bleeding", "weapon"}
+    return set(signs) <= {"bleeding", "weapon"} and only_calm_cut_words(text)
 
 
 _VEHICLE_WORD = _rule(VEHICLE)
@@ -518,18 +542,33 @@ def mask_private(message: str) -> str:
 # ---------- Building results ----------
 
 
+def _fixed(key: ReplyKey, language: Language, who: Who = "other", stuck: bool = False) -> Reply:
+    """The approved reply, with the approved changes for the user themselves and for a stuck object."""
+    fixed = REPLIES[key][language]
+    if key == "road_accident" and who == "self":
+        # "The injured person" is wrong when the user is hurt.
+        fixed = replace(
+            fixed, steps=(*fixed.steps[:3], ROAD_SELF_STEP[language]), question=REPLIES["medical_self"][language].question
+        )
+    if stuck and any(step in PRESS_STEPS[language] for step in fixed.steps):
+        steps = tuple(STUCK_STEP[language] if step in PRESS_STEPS[language] else step for step in fixed.steps)
+        # The road text says "firm pressure", so it is not shown either.
+        text = CALL_NOW[language] if key == "road_accident" else fixed.text
+        fixed = replace(fixed, text=text, steps=steps, source=CUTS_SOURCE)
+    return fixed
+
+
 def _result(
     key: ReplyKey,
     language: Language,
     urgency: Urgency,
+    fixed: Reply | None = None,
     incident: IncidentType | None = None,
-    reply: str | None = None,
-    steps: list[str] | None = None,
     contacts: list[Contact] | None = None,
     checked_by: Literal["two_layers", "fixed_steps"] = "fixed_steps",
 ) -> ChatResult:
-    """Build an answer from the approved reply. Only the given parts are different."""
-    fixed = REPLIES[key][language]
+    """Build an answer from the approved reply, or from the given approved version of it."""
+    fixed = fixed or REPLIES[key][language]
     if incident is None:
         incident = SPECIAL_INCIDENT.get(key, key)
     return ChatResult(
@@ -537,8 +576,8 @@ def _result(
         guide=key,
         language=language,
         urgency=urgency,
-        reply=reply or fixed.text,
-        steps=steps or list(fixed.steps),
+        reply=fixed.text,
+        steps=list(fixed.steps),
         contacts=contacts or SPECIAL_CONTACTS.get(key) or BY_INCIDENT[incident],
         next_question=fixed.question,
         checked_by=checked_by,
@@ -552,6 +591,9 @@ SPECIAL_INCIDENT: dict[ReplyKey, IncidentType] = {
     "self_harm": "unknown",
     "refusal": "unknown",
     "minor_cut": "medical_emergency",
+    "medical_self": "medical_emergency",
+    "medical_unclear": "medical_emergency",
+    "road_damage": "road_accident",
     "no_guide": "unknown",
     "not_incident": "unknown",
 }
@@ -561,8 +603,22 @@ SPECIAL_CONTACTS: dict[ReplyKey, list[Contact]] = {
 }
 
 
-def _guide_result(incident: IncidentType, language: Language) -> ChatResult:
-    return _result(incident, language, "medium" if incident == "unknown" else "high")
+MEDICAL_REPLY: dict[Who, ReplyKey] = {
+    "self": "medical_self", "other": "medical_emergency", "unclear": "medical_unclear",
+}
+
+
+def _who(message: str, signs: list[DangerSign] | None = None) -> Who:
+    # A weapon or a fire says nothing about who is hurt.
+    rules = [(s, DANGER_RULES[s]) for s in signs or [] if s not in ("weapon", "fire", "gas_leak", "self_harm")]
+    return who_needs_help(normalise(message), rules)
+
+
+def _guide_result(incident: IncidentType, language: Language, message: str) -> ChatResult:
+    who = _who(message)
+    key = MEDICAL_REPLY[who] if incident == "medical_emergency" else incident
+    fixed = _fixed(key, language, who, something_stuck(normalise(message)))
+    return _result(key, language, "medium" if incident == "unknown" else "high", fixed)
 
 
 def fixed_answer(
@@ -572,7 +628,7 @@ def fixed_answer(
     incident = incident_by_keywords(message)
     if incident == "unknown" and hint:
         incident = hint
-    return _guide_result(incident, language or detect_language(message))
+    return _guide_result(incident, language or detect_language(message), message)
 
 
 def _critical_incident(
@@ -592,6 +648,10 @@ def _critical_incident(
     return happened, happened
 
 
+# The user already said this, so "awake and breathing?" would only repeat it.
+ASKED_ALREADY: frozenset[DangerSign] = frozenset({"not_breathing", "no_heartbeat", "unconscious"})
+
+
 def critical_answer(
     message: str,
     signs: list[DangerSign],
@@ -606,24 +666,31 @@ def critical_answer(
         return _result("self_harm", language, "critical")
 
     if not signs and not guide_fits and incident_by_keywords(message) == "unknown":
-        steps = [call_now, *REPLIES["no_guide"][language].steps[1:]]
-        return _result("no_guide", language, "critical", steps=steps)
+        fixed = REPLIES["no_guide"][language]
+        return _result("no_guide", language, "critical", replace(fixed, steps=(call_now, *fixed.steps[1:])))
 
     incident, happened = _critical_incident(message, signs, ai_incident)
-    steps = list(REPLIES[incident][language].steps)
+    who = _who(message, signs)
+    stuck = something_stuck(normalise(message))
+    key = MEDICAL_REPLY[who] if incident == "medical_emergency" else incident
+    fixed = _fixed(key, language, who, stuck)
+    steps = list(fixed.steps)
     if "112" not in steps[0]:
         steps.insert(0, call_now)
     if "bleeding" in signs and incident == "medical_emergency":
-        # Never say "press" when something is stuck in the wound.
-        stuck = STUCK.search(normalise(message))
-        steps.insert(1, REPLIES["minor_cut"][language].steps[0] if stuck else PRESS_FIRMLY[language])
+        # Never say "press" on something that is stuck in the wound.
+        steps.insert(1, STUCK_STEP[language] if stuck else PRESS_FIRMLY[language])
+        fixed = replace(fixed, source=CUTS_SOURCE if stuck else fixed.source)
+    if who != "self" and ASKED_ALREADY.intersection(signs):
+        fixed = replace(fixed, question=ON_PHONE_WITH_112[language])
     contacts = list(BY_INCIDENT[incident])
     if happened in ("violence", "domestic_violence"):
         contacts += [c for c in BY_INCIDENT[happened] if c not in contacts]
     contacts.sort(key=lambda contact: contact is not EMERGENCY)
     # "I am not sure what happened" is wrong when we know there is danger, such as a fire.
-    reply = call_now if incident == "unknown" else None
-    return _result(incident, language, "critical", reply=reply, steps=steps, contacts=contacts)
+    text = call_now if incident == "unknown" else fixed.text
+    fixed = replace(fixed, text=text, steps=tuple(steps))
+    return _result(key, language, "critical", fixed, contacts=contacts)
 
 
 def rule_answer(message: str, language: Language | None = None) -> ChatResult | None:
@@ -641,8 +708,14 @@ def rule_answer(message: str, language: Language | None = None) -> ChatResult | 
         return _result("minor_cut", language, "high")
     if not signs and BIG_CUT.search(text) and SMALL_PLACE.search(text) and not CYBER.search(text):
         signs = ["bleeding"]  # A cut that is not clearly small, even if no blood is mentioned.
+    elif not signs and CUT.search(text) and LIMB_CUT.search(text) and not (CYBER.search(text) or _VEHICLE_WORD.search(text)):
+        signs = ["bleeding"]  # The same for a scratch with a word that is not known to be calm.
+    if "bleeding" not in signs and OBJECT_IN_WOUND.search(text):
+        signs.append("bleeding")  # Something in a wound needs the same help.
     if signs:
         return critical_answer(message, signs, language=language)
+    if only_vehicle_damage(text):
+        return _result("road_damage", language, "high")
     if SMALL_TALK.fullmatch(text.strip(" .!?।,")):
         return _result("not_incident", language, "medium")
     return None
@@ -707,6 +780,13 @@ def draft_passes_code_checks(
 # ---------- The whole flow ----------
 
 
+def _log_reason(error: Exception) -> None:
+    """Log one short code. The error itself may hold user text, so it is never logged."""
+    limited = getattr(error, "status_code", None) == 429
+    code = getattr(error, "reason_code", "rate_limit" if limited else "ai_error")
+    log.warning(code if code in ("rate_limit", "daily_limit") else "ai_error")
+
+
 async def answer(
     message: str, ai: AI | None, language: Language | None = None, hint: IncidentType | None = None
 ) -> ChatResult:
@@ -720,8 +800,9 @@ async def answer(
 
     try:
         facts = await ai.understand(mask_private(message))
-    except Exception:
-        # Any AI problem means fixed steps. The error may hold user text, so it is not logged.
+    except Exception as error:
+        # Any AI problem means fixed steps.
+        _log_reason(error)
         return fixed_answer(message, language, hint)
 
     # The AI may raise the urgency. It can never lower it, because the rules ran first.
@@ -729,7 +810,7 @@ async def answer(
         return critical_answer(message, facts.danger_signs, facts.incident_type, facts.guide_fits, language)
     if not facts.is_incident and incident_by_keywords(message) == "unknown":
         if hint and len(message.split()) <= 3:  # "Yes", after the first question about the picture.
-            return _guide_result(hint, language)
+            return _guide_result(hint, language, message)
         return _result("not_incident", language, "medium")
     if not facts.guide_fits and not clearly_domestic(message):
         return _result("no_guide", language, "high")
@@ -737,24 +818,26 @@ async def answer(
     incident = choose_incident(message, facts.incident_type)
     if incident == "unknown" and hint:
         incident = hint
-    fallback = _guide_result(incident, language)
+    fallback = _guide_result(incident, language, message)
     positions = open_steps(incident)
-    if not positions:
-        # Every step is locked, so there is nothing to write or check.
+    if fallback.guide != incident or fallback.source or not positions:
+        # Every step is locked: the words for the user themselves, or something is stuck in a wound.
         return fallback
-    approved = REPLIES[incident][language]
     # The AI only gets the steps it may reword.
-    rewordable = replace(approved, steps=tuple(approved.steps[i] for i in positions))
+    rewordable = replace(REPLIES[incident][language], steps=tuple(fallback.steps[i] for i in positions))
     try:
         draft = await ai.write(rewordable, facts, language)
         if not draft_passes_code_checks(rewordable, draft, language, message):
+            log.warning("code_check")
             return fallback
         if await ai.is_safe(rewordable, draft, facts, language) is not True:
+            log.warning("second_ai")
             return fallback
-    except Exception:
+    except Exception as error:
+        _log_reason(error)
         return fallback
 
-    steps = list(approved.steps)
+    steps = list(fallback.steps)
     for position, written in zip(positions, draft.steps):
         steps[position] = written.strip()
-    return _result(incident, language, fallback.urgency, steps=steps, checked_by="two_layers")
+    return fallback.model_copy(update={"steps": steps, "checked_by": "two_layers"})

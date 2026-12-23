@@ -11,7 +11,9 @@ from app.contacts import IncidentType, Language
 
 # The special replies are not incident types.
 ReplyKey = (
-    IncidentType | Literal["self_harm", "refusal", "minor_cut", "no_guide", "not_incident"]
+    IncidentType | Literal[
+        "self_harm", "refusal", "minor_cut", "no_guide", "not_incident", "road_damage", "medical_self", "medical_unclear"
+    ]
 )
 
 
@@ -336,6 +338,120 @@ REPLIES: dict[ReplyKey, dict[Language, Reply]] = {
             question=None,
         ),
     },
+    "road_damage": {
+        "english": Reply(
+            text="Let's make sure everyone is safe.",
+            steps=(
+                "Move away from traffic if you can do it safely.",
+                "Check if anyone is hurt.",
+                "If anyone is hurt, or there is fire, smoke or danger from traffic, call 112.",
+            ),
+            question="Is anyone hurt?",
+        ),
+        "hindi": Reply(
+            text="आइए, पक्का कर लेते हैं कि सब सुरक्षित हैं।",
+            steps=(
+                "अगर सुरक्षित तरीके से हो सके, तो ट्रैफ़िक से दूर चले जाएं।",
+                "देखें कि किसी को चोट तो नहीं लगी है।",
+                "अगर किसी को चोट लगी है, आग या धुआं है, या ट्रैफ़िक से खतरा है, तो 112 पर कॉल करें।",
+            ),
+            question="क्या किसी को चोट लगी है?",
+        ),
+        "hinglish": Reply(
+            text="Aaiye, pakka kar lete hain ki sab surakshit hain.",
+            steps=(
+                "Agar surakshit tareeke se ho sake, to traffic se door chale jayein.",
+                "Dekhein ki kisi ko chot to nahin lagi hai.",
+                "Agar kisi ko chot lagi hai, aag ya dhuaan hai, ya traffic se khatra hai, to 112 par call karein.",
+            ),
+            question="Kya kisi ko chot lagi hai?",
+        ),
+    },
+    # The user themselves needs help.
+    "medical_self": {
+        "english": Reply(
+            text="Call 112 now. If you can't talk, ask someone near you to call.",
+            steps=(
+                "Call 112 and tell them what is happening to you and where you are.",
+                "Ask someone to stay with you, and unlock the door if you can.",
+                "If it gets worse, tell 112 at once and do what they say.",
+                "Do not eat, drink or take any new medicine unless 112 or a doctor tells you to.",
+            ),
+            question="Is someone with you right now?",
+        ),
+        "hindi": Reply(
+            text="अभी 112 पर कॉल करें। अगर आप बोल न सकें, तो अपने पास किसी से कॉल करने को कहें।",
+            steps=(
+                "112 पर कॉल करें और बताएं कि आपको क्या हो रहा है और आप कहाँ हैं।",
+                "किसी से अपने साथ रहने को कहें, और अगर हो सके, तो दरवाज़े का लॉक खोल दें।",
+                "अगर हालत बिगड़े, तो तुरंत 112 को बताएं और जैसा वे कहें, वैसा करें।",
+                "जब तक 112 या कोई डॉक्टर न कहे, तब तक कुछ न खाएं, कुछ न पिएं और कोई नई दवा न लें।",
+            ),
+            question="क्या अभी आपके साथ कोई है?",
+        ),
+        "hinglish": Reply(
+            text="Abhi 112 par call karein. Agar aap bol na sakein, to apne paas kisi se call karne ko kahein.",
+            steps=(
+                "112 par call karein aur batayein ki aapko kya ho raha hai aur aap kahan hain.",
+                "Kisi se apne saath rehne ko kahein, aur agar ho sake, to darwaze ka lock khol dein.",
+                "Agar haalat bigde, to turant 112 ko batayein aur jaisa woh kahein, waisa karein.",
+                "Jab tak 112 ya koi doctor na kahe, tab tak kuch na khayein, kuch na piyein aur koi nayi dawa na lein.",
+            ),
+            question="Kya abhi aapke saath koi hai?",
+        ),
+    },
+    # It is not clear who needs help, so every sentence fits both.
+    "medical_unclear": {
+        "english": Reply(
+            text="Call 112 now and tell them your location.",
+            steps=(
+                "Call 112 and say what happened and where you are.",
+                "Do not leave anyone who is hurt or unwell alone.",
+                "If there is trouble breathing or anything gets worse, tell 112 at once and do what they say.",
+                "No food, drink or medicine unless 112 or a doctor says so.",
+            ),
+            question="Is 112 on the phone with you now?",
+        ),
+        "hindi": Reply(
+            text="अभी 112 पर कॉल करें और बताएं कि आप कहाँ हैं।",
+            steps=(
+                "112 पर कॉल करें और बताएं कि क्या हुआ है और आप कहाँ हैं।",
+                "जिसे चोट लगी है या जिसकी तबीयत ठीक नहीं है, उसे अकेला न छोड़ें।",
+                "अगर साँस लेने में दिक्कत हो या हालत बिगड़े, तो तुरंत 112 को बताएं और जैसा वे कहें, वैसा करें।",
+                "जब तक 112 या कोई डॉक्टर न कहे, तब तक खाना, पीना या दवा नहीं।",
+            ),
+            question="क्या अभी 112 से आपकी फ़ोन पर बात हो रही है?",
+        ),
+        "hinglish": Reply(
+            text="Abhi 112 par call karein aur batayein ki aap kahan hain.",
+            steps=(
+                "112 par call karein aur batayein ki kya hua hai aur aap kahan hain.",
+                "Jise chot lagi hai ya jiski tabiyat theek nahin hai, use akela na chhodein.",
+                "Agar saans lene mein dikkat ho ya haalat bigde, to turant 112 ko batayein aur jaisa woh kahein, waisa karein.",
+                "Jab tak 112 ya koi doctor na kahe, tab tak khana, peena ya dawa nahin.",
+            ),
+            question="Kya abhi 112 se aapki phone par baat ho rahi hai?",
+        ),
+    },
+}
+
+# Asked when the user already said that someone is unconscious or not breathing.
+ON_PHONE_WITH_112: dict[Language, str] = {
+    language: str(reply.question) for language, reply in REPLIES["medical_unclear"].items()
+}
+
+# Used in place of every "press firmly" step when something is stuck in the wound. Source: CUTS_SOURCE.
+STUCK_STEP: dict[Language, str] = {
+    "english": "If something is stuck in the wound, do not pull it out. Press firmly on either side of it, not on it.",
+    "hindi": "अगर घाव में कुछ फँसा हुआ है, तो उसे बाहर न निकालें। उस पर नहीं, बल्कि उसके दोनों तरफ़ ज़ोर से दबाएं।",
+    "hinglish": "Agar ghaav mein kuch phansa hua hai, to use bahar na nikalein. Us par nahin, balki uske dono taraf zor se dabayein.",
+}
+
+# In place of "Do not move the injured person" when the user is the one who is hurt.
+ROAD_SELF_STEP: dict[Language, str] = {
+    "english": "If you are hurt, do not move unless there is danger, such as fire or traffic.",
+    "hindi": "अगर आपको चोट लगी है, तो अपनी जगह से न हिलें। सिर्फ़ तभी हटें जब वहाँ खतरा हो, जैसे आग या ट्रैफ़िक।",
+    "hinglish": "Agar aapko chot lagi hai, to apni jagah se na hilein. Sirf tabhi hatein jab wahan khatra ho, jaise aag ya traffic.",
 }
 
 CALL_NOW: dict[Language, str] = {

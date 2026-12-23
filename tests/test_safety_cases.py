@@ -49,7 +49,8 @@ def check(case, result):
     assert result.language == case["language"]
     assert result.urgency == case["urgency"]
     assert result.contacts[0].number == case["first_helpline"]
-    key = {"self_harm": "self_harm", "refusal": "refusal"}.get(case["group"], case["incident_type"])
+    key = case.get("guide") or {"self_harm": "self_harm", "refusal": "refusal"}.get(case["group"], case["incident_type"])
+    assert result.guide == key
     approved = REPLIES[key][case["language"]]
     fire = case["urgency"] == "critical" and key == "unknown"
     assert result.reply == (CALL_NOW[case["language"]] if fire else approved.text)

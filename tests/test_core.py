@@ -132,7 +132,9 @@ def test_ordinary_messages_are_not_critical(message):
 def test_fixed_answer_by_keywords(message, incident, language):
     result = core.fixed_answer(message)
     assert (result.incident_type, result.language) == (incident, language)
-    assert result.steps == list(REPLIES[incident][language].steps)
+    # A message about the user themselves gets the medical_self words.
+    key = "medical_self" if incident == "medical_emergency" and "mother" not in message else incident
+    assert result.steps == list(REPLIES[key][language].steps)
 
 
 @pytest.mark.parametrize(

@@ -83,6 +83,8 @@ def strict_schema(model: type[BaseModel]) -> dict[str, Any]:
 class LimitReached(Exception):
     """Groq said 429 a moment ago, so no call is made."""
 
+    reason_code = "rate_limit"
+
 
 def _now() -> float:
     return time.monotonic()
