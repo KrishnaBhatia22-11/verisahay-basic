@@ -1,0 +1,24 @@
+# Render free plan. Render asks for the values marked "sync: false". Never write them here.
+services:
+  - type: web
+    name: verisahay
+    runtime: python
+    plan: free
+    region: singapore
+    numInstances: 1 # The limits are counted in memory, so there must be one instance.
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r requirements-server.txt
+    # Only critical logs, so an error can never show what a user typed.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --no-access-log --log-level critical
+    healthCheckPath: /v1/health
+    envVars:
+      - key: PUBLIC_MODE
+        value: "1"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: API_KEY
+        sync: false
+      - key: DEMO_CODE
+        sync: false
+      - key: COOKIE_SECRET
+        sync: false
