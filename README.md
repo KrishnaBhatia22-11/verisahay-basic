@@ -157,7 +157,7 @@ Measured on 23 December 2026 on Windows 11 with Python 3.12. Run the tests with 
 
 | Test | Result |
 | --- | --- |
-| Automatic tests, with a fake AI and no internet | **1135 of 1135 passed** |
+| Automatic tests, with a fake AI and no internet | **1145 of 1145 passed** |
 | 40 new everyday messages, rules only | First score: **32 right, 1 too careful, 7 unsafe** |
 | 15 new breathing messages, rules only | First score: **7 of 15** treated as critical |
 | 25 new messages about feelings, rules only | First score: **0 of 15** support, **1 of 10** self-harm |
