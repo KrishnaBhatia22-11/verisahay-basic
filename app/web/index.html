@@ -5,42 +5,83 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>VeriSahay</title>
-  <link rel="icon" href="/static/bob.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/art/bob-happy.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/Baloo2-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
   <a class="call-bar" href="tel:112">Emergency: tap to call 112</a>
+  <p class="demo">Student demo. Not for real emergencies. In an emergency, call 112.</p>
 
   <main>
-    <h1>VeriSahay</h1>
-    <p class="lead">Tell Bob about an accident, medical emergency, violence or cyber fraud, and get safe steps and helplines in English, Hindi or Hinglish.</p>
-    <p class="demo"><strong>Student demo. Not for real emergencies. In an emergency, call 112.</strong></p>
-    <button id="start" class="primary" type="button">Chat with Bob</button>
+    <section class="cover">
+      <img class="street" src="/static/art/street.svg" alt="">
+      <h1>VERISAHAY</h1>
+      <p class="caption" lang="hi-Latn">Jab kuch ho jaye... Bob ko batao!</p>
+      <img class="hero" src="/static/art/bob-hero.svg" alt="Bob, a small round blue robot, waves from a sunny street">
+      <div class="actions">
+        <button id="start" class="primary" type="button">Talk to Bob</button>
+        <a class="call-button" href="tel:112">Call 112</a>
+      </div>
+    </section>
 
-    <h2>How it works</h2>
-    <ol class="how">
-      <li><strong>Danger check.</strong> Signs such as bleeding, poisoning or a weapon get fixed steps at once, with 112 first. The AI does not write them.</li>
-      <li><strong>Layer 1: understand.</strong> Phone, Aadhaar, PAN, card, email and UPI details are hidden. Then an AI finds the type of incident and any danger sign.</li>
-      <li><strong>Layer 2: check.</strong> The AI may only reword simple approved steps. Code and a second AI model check the result.</li>
-      <li><strong>Safe fallback.</strong> If any check fails, you see the approved steps exactly as written.</li>
+    <h2>What happened?</h2>
+    <p>Tap a picture, or tell Bob in English, Hindi or Hinglish. You get safe steps and helplines.</p>
+    <div class="topics">
+      <button type="button" class="topic" data-hint="road_accident">
+        <img src="/static/art/road.svg" alt="" width="400" height="290"><span class="caption">Road accident</span>
+      </button>
+      <button type="button" class="topic" data-hint="medical_emergency">
+        <img src="/static/art/medical.svg" alt="" width="400" height="290"><span class="caption">Medical emergency</span>
+      </button>
+      <button type="button" class="topic" data-hint="violence">
+        <img src="/static/art/violence.svg" alt="" width="400" height="290"><span class="caption">Violence</span>
+      </button>
+      <button type="button" class="topic" data-hint="domestic_violence">
+        <img src="/static/art/home.svg" alt="" width="400" height="290"><span class="caption" lang="hi-Latn">Ghar par safe nahi hoon</span>
+      </button>
+      <button type="button" class="topic" data-hint="cyber_fraud">
+        <img src="/static/art/cyber.svg" alt="" width="400" height="290"><span class="caption">Cyber fraud</span>
+      </button>
+    </div>
+
+    <h2>How Bob helps</h2>
+    <ol class="strip">
+      <li>
+        <img src="/static/art/tell.svg" alt="" width="300" height="220">
+        <h3>1. You tell Bob</h3>
+        <p>Signs of danger, such as heavy bleeding or a weapon, get fixed steps at once, with 112 first. No AI is used for these.</p>
+      </li>
+      <li>
+        <img src="/static/art/check.svg" alt="" width="300" height="220">
+        <h3>2. Bob checks twice</h3>
+        <p>One AI works out what happened and may reword simple steps. Code and a second AI then check those words.</p>
+      </li>
+      <li>
+        <img src="/static/art/steps.svg" alt="" width="300" height="220">
+        <h3>3. You get clear steps</h3>
+        <p>If any check fails, you see the approved steps exactly as written. Bob does not call anyone for you.</p>
+      </li>
     </ol>
 
     <h2>Your privacy</h2>
-    <p>Messages are not saved by this site. If the danger check finds nothing, the message is sent to Groq, an AI service, with the details above hidden. Names and addresses are not hidden, so please do not type them.</p>
+    <p>This site does not save messages. If the danger check finds nothing, your message goes to Groq, an AI service. Phone, Aadhaar, PAN, card, email and UPI details are hidden first. Names and addresses are not hidden, so please do not type them.</p>
   </main>
 
   <button id="bob" type="button" aria-label="Open chat with Bob" aria-expanded="false" aria-controls="chat">
-    <img src="/static/bob.svg" alt="" width="84" height="84">
+    <img src="/static/art/bob-happy.svg" alt="" width="84" height="84">
   </button>
 
   <section id="chat" role="dialog" aria-label="Chat with Bob" hidden>
     <header>
+      <img id="face" src="/static/art/bob-listening.svg" alt="" width="52" height="52">
       <h2>Bob</h2>
       <button id="hide" type="button">Hide</button>
     </header>
     <a class="call-bar" href="tel:112">Emergency: call 112</a>
-    <div id="messages" role="log" aria-live="polite"></div>
+    <p class="demo">Student demo. Not for real emergencies.</p>
+    <div id="messages" role="log" aria-live="polite" tabindex="0" aria-label="Messages"></div>
     <p id="checking" role="status" hidden>Bob is checking...</p>
 
     <form id="code-form" autocomplete="off" hidden>

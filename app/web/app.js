@@ -5,6 +5,14 @@
 
 const WELCOME = "Hi, I am Bob. Tell me what happened, in English, Hindi or Hinglish.\nनमस्ते, मैं बॉब हूँ। बताइए, क्या हुआ?";
 const NO_ANSWER = "Bob could not answer. If anyone is in danger, call 112 now.\nबॉब जवाब नहीं दे सका। अगर कोई खतरे में है, तो अभी 112 पर कॉल करें।";
+// The first question for each picture. The danger rules and the user's words always beat the picture.
+const QUESTIONS = {
+  road_accident: "Is anyone hurt? Tell me what happened on the road.\nक्या किसी को चोट लगी है? बताइए, सड़क पर क्या हुआ?",
+  medical_emergency: "Is the person awake and breathing? Tell me what is wrong.\nक्या वे होश में हैं और साँस ले रहे हैं? बताइए, क्या तकलीफ़ है?",
+  violence: "Are you in a safe place right now? Tell me what happened.\nक्या आप अभी सुरक्षित जगह पर हैं? बताइए, क्या हुआ?",
+  domestic_violence: "Is it safe to type right now? You can press Hide at any time.\nक्या अभी लिखना सुरक्षित है? आप कभी भी Hide दबा सकते हैं।",
+  cyber_fraud: "Did you lose money or share an OTP? Tell me what happened.\nक्या पैसे कटे हैं या आपने OTP बताया है? बताइए, क्या हुआ?",
+};
 const LANG = { english: "en", hindi: "hi", hinglish: "hi-Latn" };
 const TIMEOUT_MS = 60000;
 
@@ -12,6 +20,12 @@ const $ = (id) => document.getElementById(id);
 const chat = $("chat"), bob = $("bob"), messages = $("messages");
 const codeForm = $("code-form"), chatForm = $("chat-form");
 let current = null; // The running request. Hide cancels it.
+let hint = null; // The picture that was tapped.
+let opener = bob; // Gets the focus back when the chat closes.
+
+function setMood(mood) {
+  $("face").src = `/static/art/bob-${mood}.svg`;
+}
 
 function add(parent, tag, text, className) {
   const element = document.createElement(tag);
@@ -22,6 +36,7 @@ function add(parent, tag, text, className) {
 }
 
 function bubble(kind, text) {
+  for (const old of messages.children) old.classList.add("old");
   const box = add(messages, "div", "", `bubble ${kind}`);
   if (text) add(box, "p", text);
   messages.scrollTop = messages.scrollHeight;
@@ -29,7 +44,10 @@ function bubble(kind, text) {
 }
 
 function showAnswer(answer) {
-  const box = bubble(answer.urgency === "critical" ? "critical" : "bob", answer.reply);
+  const critical = answer.urgency === "critical";
+  const box = bubble(critical ? "critical" : "bob", answer.reply);
+  chat.classList.toggle("calm", critical);
+  setMood("reassuring");
   box.lang = LANG[answer.language] || "en";
   const steps = add(box, "ol", "", "steps");
   for (const step of answer.steps) add(steps, "li", step);
@@ -44,7 +62,7 @@ function showAnswer(answer) {
   const two = answer.checked_by === "two_layers";
   add(box, "p", two ? "Checked by two layers" : "Fixed safe steps", `checked ${two ? "two_layers" : ""}`).lang = "en";
   add(box, "p", answer.notice, "notice");
-  messages.scrollTop = box.offsetTop - messages.offsetTop - 10;
+  messages.scrollTop = box.offsetTop - 12;
 }
 
 function setLocked(locked) {
@@ -84,11 +102,14 @@ async function call(path, data) {
   return result;
 }
 
-async function openChat() {
+async function openChat(topic) {
+  hint = topic || null;
+  opener = document.activeElement === document.body ? bob : document.activeElement;
   chat.hidden = false;
   bob.setAttribute("aria-expanded", "true");
   messages.replaceChildren();
-  bubble("bob", WELCOME);
+  setMood("listening");
+  bubble("bob", hint ? QUESTIONS[hint] : WELCOME);
   $("hide").focus();
   const result = await call("/v1/session");
   if (!result) return;
@@ -98,7 +119,9 @@ async function openChat() {
 function hideChat() {
   if (current) current.abort();
   current = null;
+  hint = null;
   chat.hidden = true;
+  chat.classList.remove("calm");
   bob.setAttribute("aria-expanded", "false");
   messages.replaceChildren();
   codeForm.reset();
@@ -110,10 +133,18 @@ function hideChat() {
 
 bob.addEventListener("click", () => (chat.hidden ? openChat() : hideChat()));
 $("start").addEventListener("click", () => { if (chat.hidden) openChat(); });
-$("hide").addEventListener("click", () => { hideChat(); bob.focus(); });
+for (const topic of document.querySelectorAll(".topic")) {
+  topic.addEventListener("click", () => {
+    if (!chat.hidden) hideChat();
+    openChat(topic.dataset.hint);
+  });
+}
+$("hide").addEventListener("click", () => { hideChat(); opener.focus(); });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !chat.hidden) { hideChat(); bob.focus(); }
+  if (event.key === "Escape" && !chat.hidden) { hideChat(); opener.focus(); }
 });
+// On a phone, the floating Bob waits until the big "Talk to Bob" button is off the screen.
+new IntersectionObserver(([start]) => bob.classList.toggle("wait", start.isIntersecting)).observe($("start"));
 // The browser may keep a page in memory for its Back button.
 window.addEventListener("pagehide", hideChat);
 
@@ -140,13 +171,18 @@ chatForm.addEventListener("submit", async (event) => {
   const message = $("message").value.trim();
   if (!message || current) return;
   $("message").value = "";
+  chat.classList.remove("calm");
   bubble("user", message);
+  setMood("checking");
   setBusy(true);
-  const result = await call("/v1/chat", { message });
+  const result = await call("/v1/chat", { message, hint });
   if (!result) return;
   setBusy(false);
   if (result.status === 200) showAnswer(result.body);
-  else bubble("critical", result.body.error || NO_ANSWER);
+  else {
+    setMood("listening");
+    bubble("critical", result.body.error || NO_ANSWER);
+  }
   if (result.status === 401) setLocked(true);
   // On a phone, focus would open the keyboard over the answer.
   else if (matchMedia("(pointer: fine)").matches) $("message").focus({ preventScroll: true });
